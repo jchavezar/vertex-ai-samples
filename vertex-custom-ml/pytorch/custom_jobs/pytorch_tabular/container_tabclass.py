@@ -178,4 +178,8 @@ import pandas as pd
 loaded_model = TabularModel.load_from_checkpoint("tabular_random")
 test = pd.read_csv('test.csv')
 result = loaded_model.evaluate(test)
+
+# %%
+
+pred_df = loaded_model.predict(test.iloc[:,:-1])
 # %%
