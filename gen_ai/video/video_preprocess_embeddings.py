@@ -4,6 +4,7 @@ import cv2
 import os
 import re
 import sys
+import time
 import vertexai
 import numpy as np
 import pandas as pd
@@ -107,6 +108,7 @@ def video_preprocessing(video):
 
 ##region Snippets for Transcription
 def create_snippet(video):
+    
     video_cap = cv2.VideoCapture(video)
 
     # Get the frame width and height
@@ -128,8 +130,8 @@ def create_snippet(video):
     # Release the video capture object
     video_cap.release()
 
-    client.bucket(snippets_gcs_uri).blob(snippet_name).upload_from_filename(f"./tmp/{snippet_name}")
-    return(snippet_name)
+    storage.Client(project=project_id).bucket(snippets_gcs_uri).blob(snippet_name).upload_from_filename(f"./tmp/{snippet_name}")
+    return snippet_name 
 ##end_region
 
 #region Video Intelligence for Transcription
@@ -238,22 +240,25 @@ for video in list:
         #else:
         #    print("win") 
         #    saving_to_gcs(frame=frame, file=frame.split('\\')[-1], video=False)
-    count=0
-    snippet_name=create_snippet(video)
-    for item in transcript_list:
-        count=count+1
-        print(count)
-        if item:
-            _summ, _class = llm_sum_class(item)
-            text_index.append(_prefix)
-            text_ai_type.append("from_transcription")
-            text_type.append(_class)
-            text_summary.append(_summ)
-            text_emb.append(mm.get_embedding(text=item).text_embedding)
-            text_frame_link.append(f"https://storage.googleapis.com/{snippets_gcs_uri}/{snippet_name}")
-            text_video_link.append(f"https://storage.googleapis.com/{video_gcs_uri}/{video}")
+    #count=0
+    #snippet_name=create_snippet(video)
+    #for item in transcript_list:
+    #    count=count+1
+    #    print(count)
+    #    if item:
+    #        text_index.append(_prefix)
+    #        text_ai_type.append("from_transcription")
+    #        text_type.append(classification)
+    #        text_summary.append(summarization)
+    #        init_time=time.time()
+    #        text_emb.append(mm.get_embedding(text=item).text_embedding)
+    #        end_time=time.time()
+    #        text_frame_link.append(f"https://storage.googleapis.com/{snippets_gcs_uri}/{snippet_name}")
+    #        text_video_link.append(f"https://storage.googleapis.com/{video_gcs_uri}/{video}")
+    #        if end_time-init_time <= 0.5:
+    #            time.sleep(1)
 #%%
-image_df = pd.DataFrame({
+df_merged = pd.DataFrame({
     "index": image_index,
     "ai_type": image_ai_type,
     "class": image_type,
@@ -263,17 +268,17 @@ image_df = pd.DataFrame({
     "embedding": image_emb
 })
 
-text_df = pd.DataFrame({
-    "index": text_index,
-    "ai_type": text_ai_type,
-    "class": text_type,
-    "summary": text_summary,
-    "frame_link": text_frame_link,
-    "video_link": text_video_link,
-    "embedding": text_emb
-})
+#text_df = pd.DataFrame({
+#    "index": text_index,
+#    "ai_type": text_ai_type,
+#    "class": text_type,
+#    "summary": text_summary,
+#    "frame_link": text_frame_link,
+#    "video_link": text_video_link,
+#    "embedding": text_emb
+#})
 
-df_merged = pd.concat([image_df, text_df], ignore_index=True, sort=False)
+#df_merged = pd.concat([image_df, text_df], ignore_index=True, sort=False)
 #endregion     
 
 
@@ -298,3 +303,5 @@ await vdb.insert_item(df_merged)
 # %%
 #await vdb.delete(database_name)
 #await vdb.query_test("SELECT * FROM video_embeddings")
+
+# %%
