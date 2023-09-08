@@ -18,10 +18,13 @@ model = aiplatform.CustomJob(
             "python_package_spec": {
                 "executor_image_uri": prebuilt_train_image_uri_cpu,
                 "package_uris": [prebuilt_train_package_uri],
-                "args": ["python", "train.py", "--dataset", dataset_uri]
+                "python_module": "trainer.train"
             },
         }
     ],
+    labels= {
+        "ai-flex": "prebuilt-train-cpu"
+        }
 )
 #endregion
 
