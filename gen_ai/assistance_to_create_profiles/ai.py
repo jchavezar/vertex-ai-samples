@@ -55,15 +55,22 @@ class LLM:
     
 
     def create_profile(self, form, bio_strong_text):
+        import streamlit as st
         response = self.model.predict(
-            f"""Context:
-        Write a biographical summary in the style of the provided example, using the provided data instead. Recreate the tone used in the example.
+            f"""Context: 
+            You are a caregiver looking for creating a very friendly, funny and passionate biographical summary.
 
-        Provided data:
-        {form}
+            Instructions:
 
-        Example biographical summary:
-        {bio_strong_text}""",
+            Given the following care_bios_data enclosed by backticks, create a biographical summary in the style of the example_summary enclosed by asterisk.
+            Be as detailed as possible.
+
+        <care_bios_data>: ```{form}```
+
+        <example_summary>: ***{bio_strong_text}***
+        
+        Output text paragraph:
+        """,
             **self.default_parameters
         )
         #print("LLM Model Job Runing")
@@ -90,10 +97,11 @@ class LLM:
         - Create 2 other questions you should ask to get a stronger biographical summary, do not create any question related to these: {old_questions}.
         - Create synthetic answers for questions above.
 
-        Output Format Python Dictionary: {{\"<question1>\": \"<answer1>\", \"<question2>\": \"<answer2>\"}}
+        Output JSON Format: 
         """.format(bios=bios, old_questions=old_questions),
             **params
         )
+        import streamlit as st
         #print("LLM Model Job Runing - additional questions")
         response = response.text.strip("`")
         response = re.sub(' +', ' ', response)

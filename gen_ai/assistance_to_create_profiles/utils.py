@@ -1,8 +1,5 @@
-import csv
 import random
 import itertools
-from ai import LLM
-import streamlit as st
 from collections import Counter
 from google.cloud import firestore
 
@@ -35,7 +32,7 @@ def q_a(base_info):
                 freq_q.append(v["question"])
     fre_q_d=dict(sorted(dict(Counter(freq_q)).items(), key=lambda x:x[1], reverse=True))
     top5_q=list(dict(itertools.islice(fre_q_d.items(), 3)).keys())
-    print(top5_q)
+    #print(top5_q)
 
     _dict={}
     for i in top5_q:
