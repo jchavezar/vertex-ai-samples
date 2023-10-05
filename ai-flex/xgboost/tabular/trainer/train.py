@@ -86,7 +86,7 @@ if __name__ == "__main__":
     parser.add_argument("--dataset_dir",
                         type=str, 
                         help="bigquery dataset project_id.dataset.table",
-                        default="vtxdemos.public.wholesale_customers_data"
+                        default="vtxdemos.public.ctgan-synthetic"
                         )
     parser.add_argument("--learning_rate",
                         type=float, 
