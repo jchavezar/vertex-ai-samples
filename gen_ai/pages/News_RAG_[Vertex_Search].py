@@ -114,7 +114,7 @@ def google_llm(prompt, context, model):
     Respuesta formato salto de linea: 
     Respuesta: <respuesta>, \n
     Explicación de la Respuesta: <explica como llegaste a la conclusion de tu respuesta> \n
-    Referencia: {{pagina: <indica el numero de pagina>, link:<el link de cloud storage>}}
+    Referencia: {{ pagina: <indica el numero de pagina>, link:<el link de cloud storage> }}
     """
     
     if model != "gemini-pro":
@@ -141,12 +141,11 @@ def google_llm(prompt, context, model):
 #    )
 
 with st.form('my_form'):
-  text = st.text_area('Enter text:', 'Cual es la fuerza política que se mantuvo al margen durante el debate del congreso?')
+  text = st.text_area('Enter text:', 'Cuál es la fuerza política que se mantuvo al margen durante el debate del congreso?')
   submitted = st.form_submit_button('Submit')
   if submitted:
       context = vertex_search(text)
       st.info(google_llm(text, context, model))
-
 
 # %%
 
