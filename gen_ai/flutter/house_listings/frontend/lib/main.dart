@@ -76,7 +76,7 @@ class _MyAppState extends State<MyApp> {
 
   // List? get jsonResponse => [];
   var jsonResponse = [];
-  static const apiKey = "YOUR_GOOGLE_API_KEY_REDACTED_0000000000";
+  static const apiKey = "";
 
   Future<void> _pickImage() async {
     final ImagePicker picker = ImagePicker();
