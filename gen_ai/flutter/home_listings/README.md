@@ -64,7 +64,7 @@ Build the front end and deploy to Cloud Run.
 
 ```bash
 
-gcloud builds submit --substitutions=API_KEY='YOUR_GOOGLE_API_KEY_REDACTED_0000000000'
+gcloud builds submit --substitutions=API_KEY='{YOUR_KEY}'
 ```
 *Change your variables as before...*
 ```bash
