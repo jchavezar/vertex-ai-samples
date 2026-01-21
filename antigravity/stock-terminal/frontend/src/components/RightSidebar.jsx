@@ -22,12 +22,24 @@ const RightSidebar = ({
   selectedModel,
   setSelectedModel,
   selectedComplexModel,
-  setSelectedComplexModel
+  setSelectedComplexModel,
+  isGeneratingReport,
+  reportSteps = [],
+  reportStatus = ''
 }) => {
+
   const [aiSummary, setAiSummary] = useState(null);
   const [summaryLoading, setSummaryLoading] = useState(false);
   const { connected, connect, disconnect, volume, client, setConfig } = useLiveAPI();
   console.log("DEBUG: RightSidebar mounted. useLiveAPI result:", { connected, hasClient: !!client, hasSetConfig: !!setConfig });
+
+  const sanitizeMessage = (text) => {
+    if (!text) return '';
+    return text
+      .replace(/\[CHART\][\s\S]*?\[\/CHART\]/g, '')
+      .replace(/\[WIDGET:[\w]+\][\s\S]*?\[\/WIDGET(:\w+)?\]/g, '')
+      .trim();
+  };
 
   const [audioRecorder] = useState(() => new AudioRecorder());
   const [muted, setMuted] = useState(false);
@@ -48,6 +60,13 @@ const RightSidebar = ({
       }
     });
   }, [setConfig]);
+
+  // Handle Report Generation State
+  // We no longer auto-maximize; we replace the chat content in-place.
+  useEffect(() => {
+    // Optional: if we wanted to auto-open specific tools, we could do it here
+    // but user requested "substituting the chat sidebar temporary" which implies standard view.
+  }, [isGeneratingReport]);
 
   useEffect(() => {
     const onData = (base64) => {
@@ -93,6 +112,7 @@ const RightSidebar = ({
   ]);
   const [chatInput, setChatInput] = useState('');
   const [chatLoading, setChatLoading] = useState(false);
+  const [nodeDurations, setNodeDurations] = useState({}); // New: Track tool latencies
   const [selectedImage, setSelectedImage] = useState(null); // base64 string
   const [selectedVideoUrl, setSelectedVideoUrl] = useState(null);
   const [isUploadDropdownOpen, setIsUploadDropdownOpen] = useState(false);
@@ -180,7 +200,10 @@ const RightSidebar = ({
         msgDiv.style.marginBottom = '15px';
         msgDiv.style.padding = '10px 15px';
         msgDiv.style.borderRadius = '12px';
-        msgDiv.style.backgroundColor = isUser ? '#f0f7ff' : '#f8f9fa';
+        msgDiv.style.backgroundColor = isUser ? 'rgba(62, 166, 255, 0.15)' : 'rgba(255, 255, 255, 0.05)';
+        msgDiv.style.color = 'var(--fg-app)';
+        msgDiv.style.borderRadius = '12px';
+        msgDiv.style.padding = '12px 16px';
         msgDiv.style.border = isUser ? '1px solid #cce0ff' : '1px solid #e9ecef';
         msgDiv.style.color = '#333';
         msgDiv.style.maxWidth = '90%';
@@ -250,7 +273,11 @@ const RightSidebar = ({
           const configContent = document.createElement('div');
           configContent.style.fontFamily = 'monospace';
           configContent.style.fontSize = '11px';
-          configContent.style.background = '#f8f9fa'; // Light gray
+          configContent.style.background = 'rgba(255, 255, 255, 0.03)';
+          configContent.style.border = '1px solid var(--border)';
+          configContent.style.borderRadius = '12px';
+          configContent.style.padding = '16px';
+          configContent.style.color = 'var(--fg-app)';
           configContent.style.padding = '15px';
           configContent.style.borderRadius = '8px';
           configContent.style.whiteSpace = 'pre-wrap';
@@ -376,10 +403,12 @@ const RightSidebar = ({
   const [reasoningSteps, setReasoningSteps] = useState([]);
   const [isReasoningExpanded, setIsReasoningExpanded] = useState(false);
   const [isTraceExpanded, setIsTraceExpanded] = useState(false);
+  const [showWorkflowDiagram, setShowWorkflowDiagram] = useState(false);
 
   // Graph Logic
   const [topology, setTopology] = useState(null);
   const [activeNode, setActiveNode] = useState(null);
+  const [executionPath, setExecutionPath] = useState([]); // Track visited nodes for highlighting
 
   // Trace Log State
   const [traceLogs, setTraceLogs] = useState([]);
@@ -570,6 +599,7 @@ const RightSidebar = ({
 
     if (!messageOverride) setChatInput('');
     setChatLoading(true);
+    setExecutionPath([]); // Reset graph path for new query
     if (!options?.preserveChart) {
       setChartOverride(null); // Reset chart for new query to avoid stale data merging (unless preserving)
     }
@@ -685,6 +715,11 @@ const RightSidebar = ({
                 if (agentName.includes('factset')) sources.add('FactSet');
                 if (agentName.includes('google_search') || agentName.includes('search_agent')) sources.add('Google Search');
 
+                if (setActiveNode && event.sourceAgent) {
+                  // If the agent is sending text, it is "active"
+                  setActiveNode(event.sourceAgent);
+                }
+
                 newMsgs[newMsgs.length - 1] = {
                   ...lastMsg, // Preserve existing props like toolsUsed
                   role: 'assistant',
@@ -698,8 +733,19 @@ const RightSidebar = ({
               // Track tool usage
               toolsUsedSet.add(event.tool);
 
-              // Highlight the active tool in the graph (Restore Green Blinking/Animation)
-              if (setActiveNode) setActiveNode(event.tool);
+              // Use unique ID for tool nodes in the graph to avoid overlapping highlights in parallel tasks
+              const uniqueToolId = event.sourceAgent ? `${event.sourceAgent}_${event.tool}` : event.tool;
+
+              // Update Execution Path for Graph Highlighting
+              setExecutionPath(prev => {
+                if (!prev.includes(uniqueToolId)) {
+                  return [...prev, uniqueToolId];
+                }
+                return prev;
+              });
+
+              // Highlight the active tool in the graph
+              if (setActiveNode) setActiveNode(uniqueToolId);
 
               // Optionally show which tool is being used in the thinking indicator
               // For now we just keep the loading state
@@ -717,6 +763,16 @@ const RightSidebar = ({
                 result: event.result,
                 timestamp: new Date().toLocaleTimeString()
               }]);
+
+              // Update node durations for the graph
+              const uniqueToolId = event.sourceAgent ? `${event.sourceAgent}_${event.tool}` : event.tool;
+              if (event.duration !== undefined) {
+                setNodeDurations(prev => ({
+                  ...prev,
+                  [uniqueToolId]: event.duration
+                }));
+              }
+
               addTraceLog('tool_result', null, event.tool, null, event.result, event.duration);
 
               // Stop graph animation/highlighting
@@ -1003,6 +1059,7 @@ const RightSidebar = ({
       setSelectedVideoUrl(null);
       setSelectedImage(null);
       if (fileInputRef.current) fileInputRef.current.value = '';
+      if (setActiveNode) setActiveNode(null);
 
       // Safety check: specific widget expectation
       if (options?.expectedWidget) {
@@ -1262,29 +1319,105 @@ const RightSidebar = ({
 
   return (
     <aside className={`right-sidebar ${isChatMaximized ? 'maximized' : ''}`}>
+      {showWorkflowDiagram && (
+        <div style={{
+          position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
+          background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(4px)', zIndex: 9999,
+          display: 'flex', alignItems: 'center', justifyContent: 'center'
+        }} onClick={() => setShowWorkflowDiagram(false)}>
+          <div style={{
+            width: '600px', background: '#fff', borderRadius: '16px', padding: '0',
+            boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)', overflow: 'hidden',
+            border: '1px solid #e2e8f0'
+          }} onClick={e => e.stopPropagation()}>
+            <div style={{ padding: '20px 24px', borderBottom: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#f8fafc' }}>
+              <h3 style={{ margin: 0, color: '#0f172a', fontSize: '16px', fontWeight: 700 }}>Agentic Workflow Architecture</h3>
+              <button onClick={() => setShowWorkflowDiagram(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748b' }}>
+                <X size={20} />
+              </button>
+            </div>
+            <div style={{ padding: '32px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '24px', background: '#fff' }}>
+              {/* Orchestrator */}
+              <div style={{
+                padding: '12px 24px', borderRadius: '12px', background: '#f0f9ff',
+                border: '2px solid #0ea5e9', color: '#0369a1', fontWeight: 700,
+                boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)'
+              }}>
+                1. Report Orchestrator
+              </div>
+
+              <div style={{ height: '24px', width: '2px', background: '#cbd5e1' }}></div>
+
+              {/* Parallel Block */}
+              <div style={{
+                border: '2px dashed #94a3b8', borderRadius: '12px', padding: '20px',
+                position: 'relative', width: '100%', display: 'flex', gap: '16px', justifyContent: 'center',
+                background: '#f8fafc'
+              }}>
+                <div style={{ position: 'absolute', top: '-10px', left: '16px', background: '#f8fafc', padding: '0 8px', fontSize: '10px', color: '#64748b', fontWeight: 700 }}>
+                  PARALLEL EXECUTION
+                </div>
+
+                {/* Researcher */}
+                <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}>
+                  <div style={{ width: '32px', height: '32px', borderRadius: '50%', background: '#fee2e2', color: '#ef4444', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 'bold' }}>G</div>
+                  <div style={{ fontSize: '12px', fontWeight: 600, color: '#1e293b' }}>MarketResearcher</div>
+                  <div style={{ fontSize: '10px', color: '#64748b', textAlign: 'center' }}>Qualitative Data<br />(News, Sentiment)</div>
+                </div>
+
+                <div style={{ width: '1px', background: '#e2e8f0' }}></div>
+
+                {/* Extractor */}
+                <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}>
+                  <div style={{ width: '32px', height: '32px', borderRadius: '50%', background: '#dbeafe', color: '#2563eb', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 'bold' }}>F</div>
+                  <div style={{ fontSize: '12px', fontWeight: 600, color: '#1e293b' }}>DataExtractor</div>
+                  <div style={{ fontSize: '10px', color: '#64748b', textAlign: 'center' }}>Quantitative Data<br />(Metrics, Prices)</div>
+                </div>
+              </div>
+
+              <div style={{ height: '24px', width: '2px', background: '#cbd5e1' }}></div>
+
+              {/* Synthesizer */}
+              <div style={{
+                padding: '12px 24px', borderRadius: '12px', background: '#fdf4ff',
+                border: '2px solid #d946ef', color: '#a21caf', fontWeight: 700,
+                boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)', textAlign: 'center'
+              }}>
+                <div>3. Report Synthesizer</div>
+                <div style={{ fontSize: '10px', fontWeight: 500, marginTop: '4px', opacity: 0.8 }}>"Active CIO Agent"</div>
+              </div>
+
+              <div style={{ fontSize: '11px', color: '#94a3b8', marginTop: '16px' }}>
+                *The Component Feed is streamed in real-time to the frontend.
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Header and Controls */}
       <div className="right-sidebar-header">
         {isChatMaximized ? (
           /* Maximized Header with Tabs */
           <div style={{ display: 'flex', alignItems: 'center', gap: '20px', flex: 1 }}>
-            <h3 style={{ fontSize: '18px', fontWeight: 'bold', color: '#004b87', margin: 0 }}>Stock Terminal Agent</h3>
-            <div style={{ display: 'flex', background: '#f0f2f5', padding: '4px', borderRadius: '8px', gap: '4px' }}>
-              {['chat', 'workflow', 'graph', 'trace', 'agent', 'errors'].map(tab => (
+            <h3 style={{ fontSize: '18px', fontWeight: 'bold', color: 'var(--brand)', margin: 0 }}>Stock Terminal Agent</h3>
+            <div style={{ display: 'flex', background: 'rgba(255, 255, 255, 0.05)', padding: '4px', borderRadius: '999px', gap: '4px', border: '1px solid rgba(255, 255, 255, 0.08)' }}>
+              {['chat', 'workflow', 'graph', 'trace', 'latency', 'agent', 'errors'].map(tab => (
                 <button
                   key={tab}
                   onClick={() => setMaximizedTab(tab)}
                   style={{
-                    padding: '6px 12px',
+                    padding: '6px 16px',
                     border: 'none',
-                    borderRadius: '6px',
-                    background: maximizedTab === tab ? '#fff' : 'transparent',
-                    color: maximizedTab === tab ? '#004b87' : '#666',
-                    fontWeight: maximizedTab === tab ? 600 : 400,
+                    borderRadius: '999px',
+                    background: maximizedTab === tab ? 'rgba(255, 255, 255, 0.12)' : 'transparent',
+                    color: maximizedTab === tab ? 'var(--text-primary)' : 'var(--text-muted)',
+                    fontWeight: maximizedTab === tab ? 800 : 500,
                     fontSize: '12px',
                     cursor: 'pointer',
-                    boxShadow: maximizedTab === tab ? '0 1px 3px rgba(0,0,0,0.1)' : 'none',
-                    textTransform: 'capitalize'
+                    boxShadow: maximizedTab === tab ? '0 4px 12px rgba(0,0,0,0.2)' : 'none',
+                    textTransform: 'capitalize',
+                    transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)'
                   }}
                 >
                   {tab === 'workflow' ? 'Agent Workflow' : tab === 'agent' ? 'Agent Config' : tab}
@@ -1296,18 +1429,21 @@ const RightSidebar = ({
                 onClick={handleDownloadPDF}
                 title="Download Session as PDF"
                 style={{
-                  padding: '6px 12px',
-                  borderRadius: '6px',
-                  border: '1px solid #ddd',
-                  background: '#fff',
-                  color: '#5f6368',
+                  padding: '8px 16px',
+                  borderRadius: '999px',
+                  border: '1px solid rgba(255, 255, 255, 0.1)',
+                  background: 'rgba(255, 255, 255, 0.05)',
+                  color: 'var(--text-secondary)',
                   cursor: 'pointer',
                   display: 'flex',
                   alignItems: 'center',
-                  gap: '6px',
+                  gap: '8px',
                   fontSize: '12px',
-                  fontWeight: 500
+                  fontWeight: 700,
+                  transition: 'all 0.25s'
                 }}
+                onMouseEnter={(e) => e.currentTarget.style.background = 'rgba(255,255,255,0.1)'}
+                onMouseLeave={(e) => e.currentTarget.style.background = 'rgba(255,255,255,0.05)'}
               >
                 <Download size={16} />
                 Save PDF
@@ -1315,18 +1451,24 @@ const RightSidebar = ({
               <button
                 onClick={() => setIsChatMaximized(false)}
                 style={{
-                  background: 'none',
-                  border: 'none',
+                  background: 'rgba(255, 255, 255, 0.05)',
+                  border: '1px solid rgba(255, 255, 255, 0.1)',
                   cursor: 'pointer',
-                  padding: '8px',
+                  padding: '10px',
                   display: 'flex',
                   alignItems: 'center',
-                  color: '#004b87',
+                  color: 'var(--brand)',
                   borderRadius: '50%',
-                  transition: 'background 0.2s'
+                  transition: 'all 0.25s'
                 }}
-                onMouseEnter={(e) => e.currentTarget.style.background = '#f0f7ff'}
-                onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.background = 'rgba(62, 166, 255, 0.1)';
+                  e.currentTarget.style.transform = 'scale(1.1)';
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.background = 'rgba(255, 255, 255, 0.05)';
+                  e.currentTarget.style.transform = 'scale(1)';
+                }}
                 title="Restore Sidebar"
               >
                 <Minimize2 size={18} />
@@ -1370,10 +1512,10 @@ const RightSidebar = ({
                     title="Maximize Workspace"
                     style={{
                       padding: '6px',
-                      background: '#f8fafc',
-                      border: '1px solid #e2e8f0',
+                      background: 'rgba(255, 255, 255, 0.05)',
+                      border: '1px solid rgba(255, 255, 255, 0.08)',
                       borderRadius: '4px',
-                      color: '#64748b',
+                      color: 'var(--text-secondary)',
                       cursor: 'pointer',
                       display: 'flex',
                       alignItems: 'center',
@@ -1387,7 +1529,7 @@ const RightSidebar = ({
                     title="Close Sidebar"
                     style={{
                       padding: '4px',
-                      color: '#64748b',
+                      color: 'var(--text-muted)',
                       cursor: 'pointer'
                     }}
                   >
@@ -1432,22 +1574,22 @@ const RightSidebar = ({
                 gridTemplateColumns: '1fr 1fr',
                 gap: '8px',
                 padding: '8px',
-                background: '#f8fafc',
+                background: 'rgba(255, 255, 255, 0.03)',
                 borderRadius: '8px',
-                border: '1px solid #e2e8f0',
+                border: '1px solid var(--border)',
                 marginBottom: '4px'
               }}>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
-                  <label style={{ fontSize: '8px', fontWeight: '800', color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.025em' }}>Basic</label>
+                  <label style={{ fontSize: '8px', fontWeight: '800', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.025em' }}>Basic</label>
                   <select
                     value={selectedModel}
                     onChange={(e) => setSelectedModel(e.target.value)}
                     style={{
                       width: '100%',
-                      background: 'white',
+                      background: 'rgba(255, 255, 255, 0.05)',
                       fontSize: '10px',
-                      color: '#1e293b',
-                      border: '1px solid #cbd5e1',
+                      color: 'var(--text-primary)',
+                      border: '1px solid var(--border)',
                       borderRadius: '4px',
                       padding: '4px 6px',
                       outline: 'none',
@@ -1468,22 +1610,22 @@ const RightSidebar = ({
                 </div>
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
-                  <label style={{ fontSize: '8px', fontWeight: '800', color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.025em' }}>Complex</label>
+                  <label style={{ fontSize: '8px', fontWeight: '800', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.025em' }}>Complex</label>
                   <select
                     value={selectedComplexModel}
                     onChange={(e) => setSelectedComplexModel(e.target.value)}
                     style={{
                       width: '100%',
-                      background: 'white',
+                      background: 'rgba(255, 255, 255, 0.05)',
                       fontSize: '10px',
-                      color: '#7c3aed',
-                      border: '1px solid #cbd5e1',
+                      color: '#bb86fc', /* Premium Purple */
+                      border: '1px solid var(--border)',
                       borderRadius: '4px',
                       padding: '4px 6px',
                       outline: 'none',
                       cursor: 'pointer',
                       appearance: 'none',
-                      backgroundImage: 'url("data:image/svg+xml;charset=UTF-8,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 24 24\' fill=\'none\' stroke=\'%237c3aed\' stroke-width=\'2\' stroke-linecap=\'round\' stroke-linejoin=\'round\'%3E%3Cpolyline points=\'6 9 12 15 18 9\'%3E%3C/polyline%3E%3C/svg%3E")',
+                      backgroundImage: 'url("data:image/svg+xml;charset=UTF-8,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 24 24\' fill=\'none\' stroke=\'%23bb86fc\' stroke-width=\'2\' stroke-linecap=\'round\' stroke-linejoin=\'round\'%3E%3Cpolyline points=\'6 9 12 15 18 9\'%3E%3C/polyline%3E%3C/svg%3E")',
                       backgroundRepeat: 'no-repeat',
                       backgroundPosition: 'right 4px center',
                       backgroundSize: '10px'
@@ -1570,7 +1712,7 @@ const RightSidebar = ({
                               )
                             }}
                           >
-                            {msg.text}
+                            {sanitizeMessage(msg.text)}
                           </ReactMarkdown>
                         </div>
 
@@ -1684,21 +1826,17 @@ const RightSidebar = ({
                       </div>
                     );
                   })}
-                  {chatLoading && (messages[messages.length - 1]?.role !== 'assistant' || (messages[messages.length - 1]?.text && messages[messages.length - 1]?.text.trim() === '')) && (
-                    <div className="small blinking" style={{ fontStyle: 'italic', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      Assistant is thinking... <span>({(thinkingTime / 1000).toFixed(2)}s)</span>
-                    </div>
-                  )}
+                  {/* Local thinking indicator moved or duplicated if needed, but we now have global */}
                   <div ref={maximizedChatEndRef} />
                 </div>
-                <div className="chat-input-container maximized" style={{ padding: '20px', borderTop: '1px solid #eee' }}>
-                  <div style={{ maxWidth: '800px', margin: '0 auto', width: '100%', display: 'flex', gap: '12px', alignItems: 'center', background: '#f8f9fa', borderRadius: '24px', padding: '12px 20px', border: '1px solid #e0e0e0' }}>
+                <div className="chat-input-container maximized" style={{ padding: '20px', borderTop: '1px solid var(--border)' }}>
+                  <div style={{ maxWidth: '800px', margin: '0 auto', width: '100%', display: 'flex', gap: '12px', alignItems: 'center', background: 'rgba(255, 255, 255, 0.03)', borderRadius: '999px', padding: '12px 24px', border: '1px solid var(--border)', backdropFilter: 'var(--card-blur)', boxShadow: '0 8px 32px rgba(0,0,0,0.2)' }}>
 
                     <div style={{ position: 'relative' }} ref={dropdownRef}>
                       <button
                         onClick={() => setIsUploadDropdownOpen(!isUploadDropdownOpen)}
                         style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '4px', display: 'flex', alignItems: 'center' }}>
-                        <Plus size={20} color="#004b87" />
+                        <Plus size={20} color="var(--brand)" />
                       </button>
 
                       {isUploadDropdownOpen && (
@@ -1770,6 +1908,13 @@ const RightSidebar = ({
                     </div>
 
                     <textarea
+                      ref={(el) => {
+                        // Auto-resize logic
+                        if (el) {
+                          el.style.height = 'auto';
+                          el.style.height = Math.min(el.scrollHeight, 200) + 'px';
+                        }
+                      }}
                       placeholder={isFactSetConnected ? "Ask FactSet anything..." : "How can FactSet help?"}
                       value={chatInput}
                       onChange={(e) => setChatInput(e.target.value)}
@@ -1779,7 +1924,7 @@ const RightSidebar = ({
                           handleSendChat();
                         }
                       }}
-                      rows={Math.min(Math.max(chatInput.split('\n').length, 1), 10)}
+                      rows={1}
                       style={{
                         border: 'none',
                         background: 'transparent',
@@ -1788,7 +1933,9 @@ const RightSidebar = ({
                         outline: 'none',
                         resize: 'none',
                         paddingTop: '4px',
-                        fontFamily: 'inherit'
+                        fontFamily: 'inherit',
+                        maxHeight: '200px',
+                        overflowY: 'auto'
                       }}
                     />
                     <input
@@ -1810,23 +1957,21 @@ const RightSidebar = ({
                       </button>
                     </div>
                   )}
-                  {selectedVideoUrl && (
-                    <div style={{ maxWidth: '800px', margin: '8px auto', position: 'relative', width: 'fit-content', background: '#f8f9fa', padding: '6px 12px', borderRadius: '6px', border: '1px solid #dee2e6', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <Youtube size={16} color="#ff0000" />
-                      <span style={{ fontSize: '12px', color: '#004b87', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '300px' }}>{selectedVideoUrl}</span>
+                  <div style={{ maxWidth: '800px', margin: '8px auto', position: 'relative', width: 'fit-content', background: 'rgba(255, 255, 255, 0.05)', padding: '6px 12px', borderRadius: '12px', border: '1px solid var(--border)', display: 'flex', alignItems: 'center', gap: '8px', backdropFilter: 'var(--card-blur)' }}>
+                    <Youtube size={16} color="var(--brand)" />
+                    <span style={{ fontSize: '12px', color: 'var(--fg-muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '300px' }}>{selectedVideoUrl}</span>
                       <button
                         onClick={() => setSelectedVideoUrl(null)}
-                        style={{ background: 'none', border: 'none', color: '#666', cursor: 'pointer', padding: 2, display: 'flex' }}
+                      style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', padding: 2, display: 'flex' }}
                       >
                         <X size={14} />
                       </button>
-                    </div>
-                  )}
+                  </div>
                 </div>
               </>
             )}
             {maximizedTab === 'workflow' && (
-              <div style={{ flex: 1, overflowY: 'auto', padding: '20px', background: '#fafafa' }}>
+              <div style={{ flex: 1, overflowY: 'auto', padding: '20px', background: 'transparent' }}>
                 <div style={{ maxWidth: '1000px', margin: '0 auto' }}>
                   <ReasoningChain
                     steps={reasoningSteps}
@@ -1838,52 +1983,57 @@ const RightSidebar = ({
               </div>
             )}
             {maximizedTab === 'graph' && (
-              <div id="printable-agent-graph" style={{ flex: 1, overflow: 'hidden', background: '#f8f9fa' }}>
+              <div id="printable-agent-graph" style={{ flex: 1, overflow: 'hidden', background: 'transparent' }}>
                 {topology ? (
-                  <AgentGraph topology={topology} activeNodeId={activeNode} />
+                  <AgentGraph
+                    topology={topology}
+                    activeNodeId={activeNode}
+                    executionPath={executionPath}
+                    nodeDurations={nodeDurations}
+                  />
                 ) : (
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', color: '#aaa' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', color: 'var(--text-muted)' }}>
                     No active plan. Run a complex query to generate an agent graph.
                   </div>
                 )}
               </div>
             )}
             {maximizedTab === 'trace' && (
-              <div style={{ flex: 1, overflowY: 'auto', background: '#fff' }}>
+              <div style={{ flex: 1, overflowY: 'auto', background: 'transparent' }}>
                 <TraceLog logs={traceLogs} isMaximized={true} />
               </div>
             )}
             {maximizedTab === 'agent' && (
-              <div style={{ flex: 1, overflowY: 'auto', padding: '40px', background: '#fafafa' }}>
+              <div style={{ flex: 1, overflowY: 'auto', padding: '40px', background: 'transparent' }}>
                 <div style={{ maxWidth: '900px', margin: '0 auto' }}>
-                  <h2 style={{ fontSize: '24px', color: '#004b87', marginBottom: '24px', borderBottom: '2px solid #004b87', paddingBottom: '8px', display: 'flex', alignItems: 'center', gap: '12px' }}>
+                  <h2 style={{ fontSize: '24px', color: 'var(--brand)', marginBottom: '24px', borderBottom: '2px solid var(--brand)', paddingBottom: '8px', display: 'flex', alignItems: 'center', gap: '12px' }}>
                     <Sparkles size={24} />
                     AI Agent Configuration
                   </h2>
 
                   {!agentConfig ? (
-                    <div style={{ textAlign: 'center', padding: '40px', color: '#666' }}>Loading configuration...</div>
+                    <div style={{ textAlign: 'center', padding: '40px', color: 'var(--text-muted)' }}>Loading configuration...</div>
                   ) : (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '32px' }}>
                       {/* Standard Agent */}
-                      <section style={{ background: '#fff', borderRadius: '12px', padding: '24px', boxShadow: '0 2px 8px rgba(0,0,0,0.05)', border: '1px solid #eee' }}>
-                        <h3 style={{ fontSize: '18px', color: '#333', marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                          <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#6c757d' }}></div>
-                          Standard Assistant: <span style={{ color: '#004b87' }}>{agentConfig.standard_agent.name}</span>
+                        <section style={{ background: 'var(--bg-card)', borderRadius: '12px', padding: '24px', border: '1px solid var(--border)', backdropFilter: 'var(--card-blur)' }}>
+                          <h3 style={{ fontSize: '18px', color: 'var(--text-primary)', marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                            <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: 'var(--text-muted)' }}></div>
+                            Standard Assistant: <span style={{ color: 'var(--brand)' }}>{agentConfig.standard_agent.name}</span>
                         </h3>
                         <div style={{ marginBottom: '20px' }}>
-                          <h4 style={{ fontSize: '14px', color: '#666', marginBottom: '8px', fontWeight: 600 }}>System Instructions:</h4>
-                          <div style={{ background: '#f8f9fa', padding: '16px', borderRadius: '8px', fontSize: '13px', color: '#444', lineHeight: '1.6', whiteSpace: 'pre-wrap', border: '1px solid #eee' }}>
+                            <h4 style={{ fontSize: '14px', color: 'var(--text-secondary)', marginBottom: '8px', fontWeight: 600 }}>System Instructions:</h4>
+                            <div style={{ background: 'rgba(255, 255, 255, 0.03)', padding: '16px', borderRadius: '8px', fontSize: '13px', color: 'var(--text-primary)', lineHeight: '1.6', whiteSpace: 'pre-wrap', border: '1px solid var(--border)' }}>
                             {agentConfig.standard_agent.instruction}
                           </div>
                         </div>
                         <div>
-                          <h4 style={{ fontSize: '14px', color: '#666', marginBottom: '8px', fontWeight: 600 }}>Tools & Capabilities:</h4>
+                            <h4 style={{ fontSize: '14px', color: 'var(--text-secondary)', marginBottom: '8px', fontWeight: 600 }}>Tools & Capabilities:</h4>
                           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '12px' }}>
                             {agentConfig.standard_agent.tools.map((tool, i) => (
-                              <div key={i} style={{ background: '#f0f4f8', padding: '12px', borderRadius: '8px', border: '1px solid #dce4ec' }}>
-                                <div style={{ fontWeight: 600, color: '#004b87', fontSize: '12px', marginBottom: '4px' }}>{tool.name}</div>
-                                <div style={{ fontSize: '11px', color: '#555' }}>{tool.description}</div>
+                              <div key={i} style={{ background: 'rgba(255, 255, 255, 0.05)', padding: '12px', borderRadius: '8px', border: '1px solid var(--border)' }}>
+                                <div style={{ fontWeight: 800, color: 'var(--brand)', fontSize: '12px', marginBottom: '4px' }}>{tool.name}</div>
+                                <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>{tool.description}</div>
                               </div>
                             ))}
                           </div>
@@ -1891,24 +2041,24 @@ const RightSidebar = ({
                       </section>
 
                       {/* FactSet Agent */}
-                      <section style={{ background: '#fff', borderRadius: '12px', padding: '24px', boxShadow: '0 2px 8px rgba(0,0,0,0.05)', border: '1px solid #eee' }}>
-                        <h3 style={{ fontSize: '18px', color: '#333', marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                          <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#28a745' }}></div>
-                          FactSet Analyst: <span style={{ color: '#28a745' }}>{agentConfig.factset_agent.name}</span>
+                        <section style={{ background: 'var(--bg-card)', borderRadius: '12px', padding: '24px', border: '1px solid var(--border)', backdropFilter: 'var(--card-blur)' }}>
+                          <h3 style={{ fontSize: '18px', color: 'var(--text-primary)', marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                            <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: 'var(--green)' }}></div>
+                            FactSet Analyst: <span style={{ color: 'var(--green)' }}>{agentConfig.factset_agent.name}</span>
                         </h3>
                         <div style={{ marginBottom: '20px' }}>
-                          <h4 style={{ fontSize: '14px', color: '#666', marginBottom: '8px', fontWeight: 600 }}>System Instructions:</h4>
-                          <div style={{ background: '#f8f9fa', padding: '16px', borderRadius: '8px', fontSize: '13px', color: '#444', lineHeight: '1.6', whiteSpace: 'pre-wrap', border: '1px solid #eee' }}>
+                            <h4 style={{ fontSize: '14px', color: 'var(--text-secondary)', marginBottom: '8px', fontWeight: 600 }}>System Instructions:</h4>
+                            <div style={{ background: 'rgba(255, 255, 255, 0.03)', padding: '16px', borderRadius: '8px', fontSize: '13px', color: 'var(--text-primary)', lineHeight: '1.6', whiteSpace: 'pre-wrap', border: '1px solid var(--border)' }}>
                             {agentConfig.factset_agent.instruction}
                           </div>
                         </div>
                         <div>
-                          <h4 style={{ fontSize: '14px', color: '#666', marginBottom: '8px', fontWeight: 600 }}>Tools & Capabilities:</h4>
+                            <h4 style={{ fontSize: '14px', color: 'var(--text-secondary)', marginBottom: '8px', fontWeight: 600 }}>Tools & Capabilities:</h4>
                           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '12px' }}>
                             {agentConfig.factset_agent.tools.map((tool, i) => (
-                              <div key={i} style={{ background: '#e6ffea', padding: '12px', borderRadius: '8px', border: '1px solid #c3e6cb' }}>
-                                <div style={{ fontWeight: 600, color: '#28a745', fontSize: '12px', marginBottom: '4px' }}>{tool.name}</div>
-                                <div style={{ fontSize: '11px', color: '#155724' }}>{tool.description}</div>
+                              <div key={i} style={{ background: 'rgba(43, 166, 64, 0.08)', padding: '12px', borderRadius: '8px', border: '1px solid rgba(43, 166, 64, 0.2)' }}>
+                                <div style={{ fontWeight: 800, color: 'var(--green)', fontSize: '12px', marginBottom: '4px' }}>{tool.name}</div>
+                                <div style={{ fontSize: '11px', color: 'var(--green)', opacity: 0.8 }}>{tool.description}</div>
                               </div>
                             ))}
                           </div>
@@ -1920,39 +2070,39 @@ const RightSidebar = ({
               </div>
             )}
             {maximizedTab === 'errors' && (
-              <div style={{ flex: 1, overflowY: 'auto', padding: '40px', background: '#fafafa' }}>
+              <div style={{ flex: 1, overflowY: 'auto', padding: '40px', background: 'transparent' }}>
                 <div style={{ maxWidth: '900px', margin: '0 auto' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px', borderBottom: '2px solid #dc3545', paddingBottom: '8px' }}>
-                    <h2 style={{ fontSize: '24px', color: '#dc3545', margin: 0, display: 'flex', alignItems: 'center', gap: '12px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px', borderBottom: '2px solid var(--red)', paddingBottom: '8px' }}>
+                    <h2 style={{ fontSize: '24px', color: 'var(--red)', margin: 0, display: 'flex', alignItems: 'center', gap: '12px' }}>
                       <AlertCircle size={24} />
                       System Error Audit Log
                     </h2>
                     <button
                       onClick={() => setAllErrors([])}
-                      style={{ padding: '6px 12px', background: '#fff', border: '1px solid #ddd', borderRadius: '6px', fontSize: '12px', cursor: 'pointer' }}
+                      style={{ padding: '6px 16px', background: 'rgba(255, 255, 255, 0.05)', border: '1px solid var(--border)', borderRadius: '999px', fontSize: '12px', cursor: 'pointer', color: 'var(--text-secondary)' }}
                     >
                       Clear Log
                     </button>
                   </div>
 
                   {allErrors.length === 0 ? (
-                    <div style={{ textAlign: 'center', padding: '60px', color: '#999', background: '#fff', borderRadius: '12px', border: '1px dashed #ccc' }}>
-                      <CheckCircle size={48} style={{ color: '#28a745', marginBottom: '16px', opacity: 0.5 }} />
+                    <div style={{ textAlign: 'center', padding: '60px', color: 'var(--text-muted)', background: 'var(--bg-card)', borderRadius: '12px', border: '1px dashed var(--border)', backdropFilter: 'var(--card-blur)' }}>
+                      <CheckCircle size={48} style={{ color: 'var(--green)', marginBottom: '16px', opacity: 0.5 }} />
                       <p>No errors detected in this session.</p>
                     </div>
                   ) : (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                       {[...allErrors].reverse().map((err, i) => (
-                        <div key={i} style={{ background: '#fff', borderRadius: '12px', padding: '20px', boxShadow: '0 2px 8px rgba(0,0,0,0.05)', borderLeft: '4px solid #dc3545' }}>
+                        <div key={i} style={{ background: 'var(--bg-card)', borderRadius: '12px', padding: '20px', border: '1px solid var(--border)', borderLeft: '4px solid var(--red)', backdropFilter: 'var(--card-blur)' }}>
                           <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '12px' }}>
-                            <span style={{ fontSize: '11px', fontWeight: 600, color: '#dc3545', textTransform: 'uppercase' }}>Error Event</span>
-                            <span style={{ fontSize: '11px', color: '#999' }}>{err.timestamp}</span>
+                            <span style={{ fontSize: '11px', fontWeight: 800, color: 'var(--red)', textTransform: 'uppercase' }}>Error Event</span>
+                            <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{err.timestamp}</span>
                           </div>
-                          <div style={{ background: '#fff5f5', padding: '12px', borderRadius: '8px', border: '1px solid #fed7d7', color: '#c53030', fontSize: '13px', fontFamily: 'monospace', marginBottom: '12px', whiteSpace: 'pre-wrap' }}>
+                          <div style={{ background: 'rgba(255, 78, 69, 0.05)', padding: '12px', borderRadius: '8px', border: '1px solid rgba(255, 78, 69, 0.2)', color: 'var(--red)', fontSize: '13px', fontFamily: 'var(--font-mono)', marginBottom: '12px', whiteSpace: 'pre-wrap' }}>
                             {err.message}
                           </div>
                           {err.userQuery && (
-                            <div style={{ fontSize: '12px', color: '#666', borderTop: '1px solid #eee', paddingTop: '10px' }}>
+                            <div style={{ fontSize: '12px', color: 'var(--text-secondary)', borderTop: '1px solid var(--border)', paddingTop: '10px' }}>
                               <span style={{ fontWeight: 600 }}>Originating Query:</span> "{err.userQuery}"
                             </div>
                           )}
@@ -1963,114 +2113,407 @@ const RightSidebar = ({
                 </div>
               </div>
             )}
-          </>
-        ) : (
-          /* Standard Sidebar Content - Collapsible Widgets */
-          <>
-            {/* Summary Widget */}
-            <div className="reasoning-chain-container" style={{ marginBottom: '12px' }}>
-              <div
-                className="reasoning-header"
-                onClick={() => setIsPerformanceExpanded(!isPerformanceExpanded)}
-                  style={{ cursor: 'pointer' }}
-              >
-                <div className="reasoning-title">
-                  <Sparkles size={14} className="icon-pulse" />
-                  <span>Stock Performance & Summary</span>
-                </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    {isPerformanceExpanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+            {maximizedTab === 'latency' && (
+              <div style={{ flex: 1, overflowY: 'auto', padding: '40px', background: 'transparent' }}>
+                <div style={{ maxWidth: '900px', margin: '0 auto' }}>
+                  <h2 style={{ fontSize: '24px', color: '#f59e0b', marginBottom: '24px', borderBottom: '2px solid #f59e0b', paddingBottom: '8px', display: 'flex', alignItems: 'center', gap: '12px' }}>
+                    <Activity size={24} />
+                    Latency Breakdown
+                  </h2>
+
+                  {/* Summary Metrics */}
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px', marginBottom: '32px' }}>
+                    {(() => {
+                      const toolLogs = traceLogs.filter(l => l.type === 'tool_result' && l.duration !== undefined);
+                      const totalToolTime = toolLogs.reduce((acc, curr) => acc + (curr.duration || 0), 0);
+                      const avgToolTime = toolLogs.length ? totalToolTime / toolLogs.length : 0;
+                      const slowTools = toolLogs.filter(l => (l.duration || 0) > 2.0).length;
+
+                      // Calculate End-to-End Latency
+                      let startTime = null;
+                      let endTime = null;
+
+                      // Find first user message and last assistant message in logs
+                      const userLogs = traceLogs.filter(l => l.type === 'user');
+                      const lastAssistantLog = traceLogs.filter(l => l.role === 'assistant' || l.type === 'tool_result').pop();
+
+                      let e2eLatency = 0;
+                      // Fallback: Use the latency from the last chat message if available
+                      const lastMsg = messages[messages.length - 1];
+                      if (lastMsg && lastMsg.latency) {
+                        e2eLatency = lastMsg.latency / 1000;
+                      } else if (userLogs.length > 0 && lastAssistantLog) {
+                        // Attempt to parse timestamps if they were real dates, 
+                        // but traceLogs currently use formatted strings (Failed to parse?). 
+                        // We will rely on the message.latency prop which is the source of truth for the badge.
+                      }
+
+                      const reasoningTime = Math.max(0, e2eLatency - totalToolTime);
+
+                      return (
+                        <>
+                          <div style={{ background: 'var(--bg-card)', padding: '20px', borderRadius: '12px', border: '1px solid var(--border)', backdropFilter: 'var(--card-blur)' }}>
+                            <div style={{ fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '4px', textTransform: 'uppercase', fontWeight: 600 }}>End-to-End Latency</div>
+                            <div style={{ fontSize: '28px', fontWeight: 800, color: '#f59e0b' }}>{e2eLatency.toFixed(2)}s</div>
+                            <div style={{ fontSize: '10px', color: '#f59e0b', opacity: 0.8 }}>Total Turnaround</div>
+                          </div>
+                          <div style={{ background: 'var(--bg-card)', padding: '20px', borderRadius: '12px', border: '1px solid var(--border)', backdropFilter: 'var(--card-blur)' }}>
+                            <div style={{ fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '4px', textTransform: 'uppercase', fontWeight: 600 }}>Total Tool Latency</div>
+                            <div style={{ fontSize: '28px', fontWeight: 800, color: 'var(--text-primary)' }}>{totalToolTime.toFixed(2)}s</div>
+                            <div style={{ fontSize: '10px', color: 'var(--text-muted)' }}>{(totalToolTime / e2eLatency * 100).toFixed(0)}% of Total</div>
+                          </div>
+                          <div style={{ background: 'var(--bg-card)', padding: '20px', borderRadius: '12px', border: '1px solid var(--border)', backdropFilter: 'var(--card-blur)' }}>
+                            <div style={{ fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '4px', textTransform: 'uppercase', fontWeight: 600 }}>LLM Reasoning</div>
+                            <div style={{ fontSize: '28px', fontWeight: 800, color: '#8b5cf6' }}>{reasoningTime.toFixed(2)}s</div>
+                            <div style={{ fontSize: '10px', color: 'var(--text-muted)' }}>Overhead / Thinking</div>
+                          </div>
+                          <div style={{ background: 'var(--bg-card)', padding: '20px', borderRadius: '12px', border: '1px solid var(--border)', backdropFilter: 'var(--card-blur)' }}>
+                            <div style={{ fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '4px', textTransform: 'uppercase', fontWeight: 600 }}>Slow Ops (&gt;2s)</div>
+                            <div style={{ fontSize: '28px', fontWeight: 800, color: slowTools > 0 ? '#ef4444' : '#10b981' }}>{slowTools}</div>
+                          </div>
+                        </>
+                      );
+                    })()}
+                  </div>
+
+                  {/* Waterfall Timeline */}
+                  <div style={{ background: 'var(--bg-card)', borderRadius: '16px', border: '1px solid var(--border)', overflow: 'hidden', backdropFilter: 'var(--card-blur)' }}>
+                    <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--border)', background: 'rgba(255,255,255,0.02)', fontWeight: 600, color: 'var(--text-secondary)', fontSize: '12px', letterSpacing: '0.05em' }}>
+                      EXECUTION TIMELINE
+                    </div>
+                    <div>
+                      {traceLogs.filter(l => l.type === 'tool_result' || l.type === 'tool_call' || l.type === 'user').length === 0 && (
+                        <div style={{ padding: '40px', textAlign: 'center', color: 'var(--text-muted)' }}>No execution data recorded yet.</div>
+                      )}
+
+                      {(() => {
+                        // Pair calls with results
+                        const events = [];
+                        const callMap = {};
+
+                        traceLogs.forEach(log => {
+                          if (log.type === 'tool_call') {
+                            callMap[log.tool] = log; // Simple matching (assumes no concurrent same-tool calls for now)
+                          } else if (log.type === 'tool_result') {
+                            const call = callMap[log.tool];
+                            events.push({
+                              tool: log.tool,
+                              startTime: call ? call.timestamp : '?',
+                              endTime: log.timestamp,
+                              duration: log.duration,
+                              result: log.result
+                            });
+                          }
+                        });
+
+                        return events.slice().reverse().map((event, i) => {
+                          const duration = event.duration || 0;
+                          // Determine visual bar width (cap at 10s for scaling)
+                          const widthPct = Math.min((duration / 10) * 100, 100);
+
+                          let colorClass = 'bg-green-500'; // Default fast
+                          let barColor = '#10b981';
+                          if (duration > 5.0) barColor = '#ef4444';
+                          else if (duration > 2.0) barColor = '#f59e0b';
+
+                          return (
+                            <div key={i} style={{ padding: '20px', borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'center', gap: '20px', transition: 'background 0.2s' }}
+                              onMouseEnter={(e) => e.currentTarget.style.background = 'rgba(255,255,255,0.03)'}
+                              onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
+                            >
+                              <div style={{ width: '180px', flexShrink: 0 }}>
+                                <div style={{ fontWeight: 700, fontSize: '13px', color: 'var(--text-primary)', marginBottom: '4px' }}>{event.tool}</div>
+                                <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{event.startTime}</div>
+                              </div>
+
+                              <div style={{ flex: 1 }}>
+                                <div style={{ display: 'flex', alignItems: 'center', marginBottom: '6px' }}>
+                                  <div style={{
+                                    height: '8px',
+                                    width: `${widthPct}%`,
+                                    background: barColor,
+                                    borderRadius: '4px',
+                                    minWidth: '4px',
+                                    transition: 'width 0.5s ease-out'
+                                  }} />
+                                  <span style={{ marginLeft: '12px', fontSize: '12px', fontWeight: 700, color: duration > 2.0 ? barColor : 'var(--text-secondary)' }}>
+                                    {duration.toFixed(3)}s
+                                  </span>
+                                </div>
+                                <div style={{ fontSize: '11px', color: 'var(--text-muted)', fontFamily: 'var(--font-mono)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '400px' }}>
+                                  {/* Optional: Show brief result snippet */}
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        });
+                      })()}
+                    </div>
                   </div>
                 </div>
-              {isPerformanceExpanded && (
-                  <div className="reasoning-body" style={{ padding: '12px', maxHeight: '300px', overflowY: 'auto' }}>
-                  {summaryLoading ? (
-                    <p className="small">Generating AI Summary...</p>
-                  ) : aiSummary ? (
-                    <div className="summary-section ai-powered">
-                      <div className="markdown-content">
-                        <ReactMarkdown remarkPlugins={[remarkGfm]}>{aiSummary}</ReactMarkdown>
-                      </div>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '10px', color: '#8c959f', marginTop: '8px', justifyContent: 'flex-end', fontWeight: 500 }}>
-                            <Bot size={12} />
-                            Analyzed with {selectedModel}
-                          </div>
-                    </div>
-                  ) : (
-                    <p className="small">Select a ticker to generate real-time AI insights.</p>
-                  )}
-                </div>
-              )}
-            </div>
+              </div>
+            )}
+          </>
+        ) : (
+            <>
+              {/* Compact Global Triggers */}
+              <div style={{
+                display: "flex",
+                gap: "8px",
+                marginBottom: "16px",
+                padding: "4px",
+                background: "rgba(255, 255, 255, 0.03)",
+                borderRadius: "12px",
+                border: "1px solid var(--border)"
+              }} >
+                <button
+                  onClick={() => { setIsChatMaximized(true); setMaximizedTab("summary"); }}
+                  title="AI Summary"
+                  style={{
+                    flex: 1,
+                    display: "flex",
+                    flexDirection: "column",
+                    alignItems: "center",
+                    gap: "4px",
+                    padding: "8px",
+                    background: "transparent",
+                    border: "none",
+                    borderRadius: "8px",
+                    color: "var(--fg-app)",
+                    cursor: "pointer",
+                    transition: "all 0.2s"
+                  }}
+                >
+                  <Sparkles size={16} style={{ color: "var(--brand)" }} />
+                  <span style={{ fontSize: "10px", fontWeight: 700 }}>Summary</span>
+                </button>
 
-            {/* Trace Log Widget */}
-            <div className="reasoning-chain-container" style={{ marginBottom: '12px' }}>
-              <div
-                className="reasoning-header"
-                onClick={() => setIsTraceExpanded(!isTraceExpanded)}
-              >
-                <div className="reasoning-title">
-                  <Terminal size={14} style={{ color: 'var(--brand)' }} />
-                  <span>Session Trace Log <span className="step-count">({traceLogs.length})</span></span>
+                <button
+                  onClick={() => { setIsChatMaximized(true); setMaximizedTab("workflow"); }}
+                  title="Agent Workflow"
+                  style={{
+                    flex: 1,
+                    display: "flex",
+                    flexDirection: "column",
+                    alignItems: "center",
+                    gap: "4px",
+                    padding: "8px",
+                    background: "transparent",
+                    border: "none",
+                    borderRadius: "8px",
+                    color: "var(--fg-app)",
+                    cursor: "pointer",
+                    transition: "all 0.2s"
+                  }}
+                >
+                  <Activity size={16} style={{ color: "var(--green)" }} />
+                  <span style={{ fontSize: "10px", fontWeight: 700 }}>Workflow</span>
+                </button>
+
+                <button
+                  onClick={() => { setIsChatMaximized(true); setMaximizedTab("trace"); }}
+                  title="Session Trace"
+                  style={{
+                    flex: 1,
+                    display: "flex",
+                    flexDirection: "column",
+                    alignItems: "center",
+                    gap: "4px",
+                    padding: "8px",
+                    background: "transparent",
+                    border: "none",
+                    borderRadius: "8px",
+                    color: "var(--fg-app)",
+                    cursor: "pointer",
+                    transition: "all 0.2s"
+                  }}
+                >
+                  <div style={{ position: "relative" }}>
+                    <Terminal size={16} style={{ color: "var(--brand)" }} />
                     {allErrors.length > 0 && (
-                      <div
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setIsChatMaximized(true);
-                          setMaximizedTab('errors');
-                        }}
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '4px',
-                          marginLeft: '8px',
-                          padding: '2px 6px',
-                          background: '#fff0f0',
-                          border: '1px solid #ffcccb',
-                          borderRadius: '4px',
-                          color: '#dc3545',
-                          fontSize: '10px',
-                          cursor: 'pointer',
-                          fontWeight: 600
-                        }}
-                      >
-                        <AlertCircle size={10} />
-                        {allErrors.length} Errors
-                      </div>
+                      <div style={{ position: "absolute", top: "-4px", right: "-4px", width: "8px", height: "8px", background: "var(--red)", borderRadius: "50%", border: "1px solid var(--bg-app)" }} />
                     )}
                 </div>
-                {isTraceExpanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                  <span style={{ fontSize: "10px", fontWeight: 700 }}>Trace</span>
+                </button>
               </div>
-              {isTraceExpanded && (
-                  <div className="reasoning-body" style={{ padding: '0', borderTop: '1px solid #eee', maxHeight: '250px', overflowY: 'auto' }}>
-                  <TraceLog logs={traceLogs} />
-                </div>
-              )}
-            </div>
 
-            <div className="divider" style={{ height: '1px', background: 'var(--border-light)', margin: '16px 0' }}></div>
+              {/* Chat Messages Area (Dynamic Height) */}
+              <div className="chat-messages" style={{
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '12px',
+                flex: 1,
+                overflowY: 'auto',
+                padding: '8px 4px',
+                marginTop: '8px'
+              }} >
+                {isGeneratingReport ? (
+                  <div style={{ padding: '0 12px' }}>
+                    <div style={{
+                      marginBottom: '16px',
+                      paddingBottom: '12px',
+                      borderBottom: '1px solid var(--border)',
+                      color: 'var(--brand)',
+                      fontWeight: 600,
+                      fontSize: '13px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '8px'
+                    }}>
+                      <Activity size={16} className="blinking" />
+                      Generating Report Workflow...
+                    </div>
 
-            {/* Reasoning Visualization Component (Collapsible) */}
-            <ErrorBoundary fallback={<div className="small error-msg" style={{ padding: '8px' }}>Unable to display reasoning chain.</div>}>
-              <ReasoningChain
-                steps={reasoningSteps}
-                isExpanded={isReasoningExpanded}
-                onToggleExpand={() => setIsReasoningExpanded(!isReasoningExpanded)}
-                thinkingTime={thinkingTime}
-              />
-            </ErrorBoundary>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0' }}>
+                      <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '12px' }}>
+                        <button
+                          onClick={() => setShowWorkflowDiagram(true)}
+                          style={{
+                            fontSize: '11px',
+                            color: 'var(--brand)',
+                            background: 'rgba(62,166,255,0.1)',
+                            border: '1px solid rgba(62,166,255,0.2)',
+                            padding: '4px 10px',
+                            borderRadius: '12px',
+                            cursor: 'pointer',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '4px',
+                            fontWeight: 600
+                          }}
+                        >
+                          <Activity size={12} />
+                          View Agent Diagram
+                        </button>
+                      </div>
 
-            {/* Chat Messages Area (Dynamic Height) */}
-            <div className="chat-messages" style={{
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '12px',
-              flex: 1,
-              overflowY: 'auto',
-              padding: '8px 4px',
-              marginTop: '8px'
-            }}>
-              {messages.map((msg, idx) => (
+                      {/* --- Execution Plan Visualization --- */}
+                      <div style={{ padding: '20px', animation: 'fadeIn 0.3s ease-out' }}>
+                        <h3 style={{
+                          fontSize: '12px',
+                          fontWeight: 800,
+                          textTransform: 'uppercase',
+                          color: 'var(--text-muted)',
+                          marginBottom: '16px',
+                          letterSpacing: '0.5px'
+                        }}>
+                          Execution Plan
+                        </h3>
+
+                        <div style={{ position: 'relative', paddingLeft: '8px' }}>
+                          {/* Vertical Line */}
+                          <div style={{
+                            position: 'absolute',
+                            left: '19px',
+                            top: '10px',
+                            bottom: '10px',
+                            width: '2px',
+                            background: 'var(--border)',
+                            zIndex: 0
+                          }} />
+
+                          {reportSteps.map((step, idx) => {
+                            const stepMsg = typeof step === 'object' ? step.message : step;
+                            const agent = typeof step === 'object' ? step.agent : 'System';
+
+                            let icon = <CheckCircle size={14} color="#10b981" />;
+                            let bg = 'rgba(16, 185, 129, 0.1)';
+                            let border = '#10b981';
+
+                            if (agent === 'MarketResearcher') {
+                              icon = <span style={{ fontSize: '10px', fontWeight: 900, color: '#EA4335' }}>G</span>;
+                              bg = 'rgba(234, 67, 53, 0.1)';
+                              border = '#EA4335';
+                            } else if (agent === 'DataExtractor') {
+                              icon = <span style={{ fontSize: '10px', fontWeight: 900, color: '#0059b3' }}>F</span>;
+                              bg = 'rgba(0, 89, 179, 0.1)';
+                              border = '#0059b3';
+                            } else if (agent === 'Orchestrator') {
+                              icon = <Sparkles size={12} color="#8e24aa" />;
+                              bg = 'rgba(142, 36, 170, 0.1)';
+                              border = '#8e24aa';
+                            }
+
+                            return (
+                              <div key={idx} style={{
+                                position: 'relative',
+                                marginBottom: '20px',
+                                zIndex: 1,
+                                display: 'flex',
+                                alignItems: 'flex-start',
+                                gap: '12px'
+                              }}>
+                                <div style={{
+                                  width: '24px',
+                                  height: '24px',
+                                  borderRadius: '50%',
+                                  background: '#fff',
+                                  border: `2px solid ${border}`,
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  flexShrink: 0,
+                                  boxShadow: '0 2px 4px rgba(0,0,0,0.05)'
+                                }}>
+                                  {icon}
+                                </div>
+
+                                <div style={{
+                                  background: 'var(--bg-card)',
+                                  border: '1px solid var(--border)',
+                                  borderRadius: '8px',
+                                  padding: '10px 14px',
+                                  flex: 1,
+                                  boxShadow: '0 2px 8px rgba(0,0,0,0.02)'
+                                }}>
+                                  <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '2px' }}>
+                                    {agent}
+                                  </div>
+                                  <div style={{ fontSize: '13px', color: 'var(--text-secondary)', lineHeight: '1.4' }}>
+                                    {stepMsg}
+                                  </div>
+                                </div>
+                              </div>
+                            );
+                          })}
+
+                          {/* Active Status Indicator */}
+                          {reportStatus && reportStatus !== 'Report Generation Complete' && (
+                            <div style={{
+                              position: 'relative',
+                              zIndex: 1,
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: '12px',
+                              marginTop: '10px'
+                            }}>
+                              <div style={{
+                                width: '24px',
+                                height: '24px',
+                                borderRadius: '50%',
+                                background: 'var(--brand)',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                flexShrink: 0,
+                                animation: 'pulse 2s infinite'
+                              }}>
+                                <div className="spinner" style={{ width: '12px', height: '12px', border: '2px solid #fff', borderTopColor: 'transparent', borderRadius: '50%' }} />
+                              </div>
+                              <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--brand)', animation: 'pulseText 2s infinite' }}>
+                                {reportStatus}...
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    <div className="chat-messages-area" style={{ flex: 1, overflowY: 'auto', padding: '0 12px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                        {messages.map((msg, idx) => (
                 <div key={idx} className={`msg ${msg.role}`} style={{
                   fontSize: '13px',
                   lineHeight: '1.5',
@@ -2131,7 +2574,7 @@ const RightSidebar = ({
                         )
                       }}
                     >
-                      {msg.text}
+                                {sanitizeMessage(msg.text)}
                     </ReactMarkdown>
                   </div>
 
@@ -2186,24 +2629,28 @@ const RightSidebar = ({
                           </span>
                         );
                       })}
-                      {/* Model Badge */}
+                                {/* Model Badges */}
                       {msg.role === 'assistant' && msg.models && msg.models.length > 0 && (
-                        <span style={{
-                          fontSize: '9px',
-                          padding: '2px 6px',
-                          borderRadius: '10px',
-                          fontWeight: 700,
-                          background: 'var(--bg-badge-model)',
-                          color: 'var(--text-badge-model)',
-                          border: '1px solid currentColor',
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '4px',
-                          opacity: 0.9
-                        }}>
-                          <Sparkles size={8} />
-                          Agent Engine: {msg.models.length > 1 ? 'Multi-Agent System' : msg.models[0]}
-                        </span>
+                                  <>
+                                    {msg.models.map((modelName, mIdx) => (
+                                      <span key={mIdx} style={{
+                                        fontSize: '9px',
+                                        padding: '2px 6px',
+                                        borderRadius: '10px',
+                                        fontWeight: 700,
+                                        background: 'var(--bg-badge-model)',
+                                        color: 'var(--text-badge-model)',
+                                        border: '1px solid currentColor',
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        gap: '4px',
+                                        opacity: 0.9
+                                      }}>
+                                        <Sparkles size={8} />
+                                        {modelName}
+                                      </span>
+                                    ))}
+                                  </>
                       )}
                     </div>
                   )}
@@ -2276,53 +2723,34 @@ const RightSidebar = ({
               {chatLoading && (
                 <div className="small blinking" style={{
                   fontStyle: 'italic',
-                  color: 'var(--text-muted)',
+                            color: 'var(--fg-muted)',
                   display: 'flex',
                   alignItems: 'center',
                   gap: '8px',
                   padding: '8px 12px',
                   fontSize: '12px',
-                  background: '#fdfdfd',
-                  borderRadius: '8px',
-                  border: '1px dashed #eee',
+                            background: 'rgba(255, 255, 255, 0.02)',
+                            borderRadius: '12px',
+                            border: '1px dashed var(--border)',
                   alignSelf: 'flex-start'
-                }}>
-                  {messages[messages.length - 1]?.text ? 'Assistant is working...' : 'Assistant is thinking...'}
+                          }} >
+                            {messages[messages.length - 1]?.text ? 'Assistant is working...' : 'Assistant is thinking...'}
                   <span>({(thinkingTime / 1000).toFixed(2)}s)</span>
                 </div>
               )}
                 <div ref={chatEndRef} />
             </div>
 
-              {/* Suggested Actions: Data Visualization */
-                !chartOverride &&
-                messages.length > 0 &&
-                messages[messages.length - 1].role === 'assistant' &&
-                messages[messages.length - 1].recommendChart && (
-                  <div style={{ padding: '0 16px 8px 16px', display: 'flex', justifyContent: 'flex-end' }}>
-                    <button
-                      onClick={() => handleSendChat("Please visualize the above data as a chart.")}
-                      style={{
-                        background: '#e6f0ff', border: '1px solid #cce0ff', borderRadius: '16px',
-                        padding: '6px 12px', fontSize: '11px', color: '#004b87', cursor: 'pointer',
-                        display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 500,
-                        boxShadow: '0 1px 2px rgba(0,0,0,0.05)'
-                      }}
-                    >
-                      <Activity size={12} />
-                      Need a chart?
-                    </button>
-                  </div>
-                )}
+
 
             {/* Input Area (Bottom) */}
-              <div className="chat-input-container" style={{ marginTop: 8, gap: 12, display: 'flex', alignItems: 'center', background: '#fff', borderRadius: '12px', padding: '10px 14px', boxShadow: '0 2px 8px rgba(0,0,0,0.05)', flexWrap: 'wrap' }}>
+                      <div className="chat-input-container" style={{ marginTop: 8, gap: 12, display: 'flex', alignItems: 'center', background: 'rgba(255, 255, 255, 0.03)', borderRadius: '999px', padding: '10px 18px', border: '1px solid var(--border)', flexWrap: 'wrap', backdropFilter: 'var(--card-blur)' }} >
 
               <div style={{ position: 'relative' }} ref={dropdownRef}>
                 <button
                   onClick={() => setIsUploadDropdownOpen(!isUploadDropdownOpen)}
                   style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '4px', display: 'flex', alignItems: 'center' }}>
-                  <Plus size={16} color="#004b87" />
+                            <Plus size={16} color="var(--brand)" />
                 </button>
 
                 {isUploadDropdownOpen && (
@@ -2379,6 +2807,13 @@ const RightSidebar = ({
               </div>
 
                 <textarea
+                          ref={(el) => {
+                            // Auto-resize logic
+                            if (el) {
+                              el.style.height = 'auto';
+                              el.style.height = Math.min(el.scrollHeight, 200) + 'px';
+                            }
+                          }}
                 placeholder={isFactSetConnected ? "Ask FactSet anything..." : "How can FactSet help?"}
                 value={chatInput}
                 onChange={(e) => setChatInput(e.target.value)}
@@ -2388,7 +2823,7 @@ const RightSidebar = ({
                       handleSendChat();
                     }
                   }}
-                  rows={Math.min(Math.max(chatInput.split('\n').length, 1), 6)}
+                          rows={1}
                   style={{
                     border: 'none',
                     background: 'transparent',
@@ -2397,7 +2832,9 @@ const RightSidebar = ({
                     outline: 'none',
                     resize: 'none',
                     paddingTop: '2px',
-                    fontFamily: 'inherit'
+                    fontFamily: 'inherit',
+                    maxHeight: '200px',
+                    overflowY: 'auto'
                   }}
               />
               <input
@@ -2412,9 +2849,9 @@ const RightSidebar = ({
                   onClick={() => handleSendChat("Create a chart based on the latest data.")}
                   title="Generate Chart"
                   style={{
-                    background: '#f0f2f5', border: 'none', borderRadius: '50%',
+                    background: 'rgba(255, 255, 255, 0.08)', border: 'none', borderRadius: '50%',
                     width: '32px', height: '32px', display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    cursor: 'pointer', color: '#666'
+                    cursor: 'pointer', color: 'var(--text-secondary)'
                   }}
                 >
                   <Activity size={16} />
@@ -2422,22 +2859,22 @@ const RightSidebar = ({
             </div>
             {selectedImage && (
               <div style={{ position: 'relative', width: 'fit-content', marginTop: '4px', marginLeft: '4px' }}>
-                <img src={selectedImage} style={{ height: '40px', borderRadius: '4px', border: '1px solid #ddd' }} alt="Preview" />
+                          <img src={selectedImage} style={{ height: '40px', borderRadius: '12px', border: '1px solid var(--border)', backdropFilter: 'var(--card-blur)' }} alt="Preview" />
                 <button
                   onClick={() => setSelectedImage(null)}
-                  style={{ position: 'absolute', top: '-6px', right: '-6px', background: '#dc3545', color: '#fff', border: 'none', borderRadius: '50%', width: '14px', height: '14px', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0 }}
+                            style={{ position: 'absolute', top: '-6px', right: '-6px', background: '#dc3545', color: '#fff', border: 'none', borderRadius: '50%', width: '18px', height: '18px', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0 }}
                 >
                   <X size={10} />
                 </button>
               </div>
             )}
             {selectedVideoUrl && (
-              <div style={{ position: 'relative', width: 'fit-content', marginTop: '4px', marginLeft: '4px', background: '#f8f9fa', padding: '4px 8px', borderRadius: '4px', border: '1px solid #dee2e6', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <Youtube size={14} color="#ff0000" />
-                <span style={{ fontSize: '11px', color: '#004b87', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '180px' }}>{selectedVideoUrl}</span>
+                        <div style={{ position: 'relative', width: 'fit-content', marginTop: '4px', marginLeft: '4px', background: 'rgba(255, 255, 255, 0.05)', padding: '6px 12px', borderRadius: '12px', border: '1px solid var(--border)', display: 'flex', alignItems: 'center', gap: '8px', backdropFilter: 'var(--card-blur)' }}>
+                          <Youtube size={14} color="var(--brand)" />
+                          <span style={{ fontSize: '11px', color: 'var(--fg-muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '180px' }}>{selectedVideoUrl}</span>
                 <button
                   onClick={() => setSelectedVideoUrl(null)}
-                  style={{ background: 'none', border: 'none', color: '#666', cursor: 'pointer', padding: 1, display: 'flex' }}
+                            style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', padding: 1, display: 'flex' }}
                 >
                   <X size={12} />
                 </button>
@@ -2446,14 +2883,17 @@ const RightSidebar = ({
           </>
         )
         }
+              </div>
 
         {
           showAuthModal && (
             <div style={{
               position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
-              background: 'rgba(255,255,255,0.98)', zIndex: 100,
+                    background: 'var(--bg-card)', zIndex: 100,
+                    backdropFilter: 'blur(40px)',
               display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '30px',
-              borderRadius: '12px'
+                    borderRadius: '12px',
+                    border: '1px solid var(--border)'
             }}>
               <div style={{
                 width: '48px', height: '48px', borderRadius: '50%', border: '3px solid #f0f7ff',
@@ -2499,9 +2939,9 @@ const RightSidebar = ({
                         else setManualRefreshToken(e.target.value);
                       }}
                       style={{
-                        width: '100%', padding: '10px', border: '1px solid #e2e8f0',
+                        width: '100%', padding: '10px', border: '1px solid var(--border)',
                         borderRadius: '6px', height: '60px', fontSize: '11px', fontFamily: 'monospace',
-                        background: '#fff', marginBottom: '12px'
+                        background: 'rgba(255,255,255,0.05)', marginBottom: '12px', color: 'var(--text-primary)'
                       }}
                     />
                     <button
@@ -2520,7 +2960,16 @@ const RightSidebar = ({
               <div style={{ display: 'flex', gap: '12px' }}>
                 <button
                   onClick={() => setShowAuthModal(false)}
-                  style={{ padding: '8px 20px', borderRadius: '6px', border: '1px solid #e2e8f0', background: '#fff', cursor: 'pointer', color: '#64748b', fontSize: '13px' }}
+                        style={{
+                          padding: '8px 20px',
+                          borderRadius: '999px',
+                          border: '1px solid var(--border)',
+                          background: 'rgba(255,255,255,0.05)',
+                          cursor: 'pointer',
+                          color: 'var(--text-secondary)',
+                          fontSize: '13px',
+                          fontWeight: '700'
+                        }}
                 >
                   Cancel
                 </button>
@@ -2529,19 +2978,53 @@ const RightSidebar = ({
                   target="_blank"
                   rel="noreferrer"
                   style={{ 
-                    padding: '8px 20px', borderRadius: '6px', border: 'none',
-                    background: '#f8fafc', color: '#004b87', cursor: 'pointer',
-                    fontWeight: 600, fontSize: '13px', textDecoration: 'none'
+                    padding: '8px 20px', borderRadius: '999px', border: 'none',
+                    background: 'var(--brand)', color: 'white', cursor: 'pointer',
+                    fontWeight: 800, fontSize: '13px', textDecoration: 'none',
+                    boxShadow: '0 4px 12px var(--brand-light)'
                   }}
                 >
-                  Re-open Window
+                        Authorize Now
                 </a>
               </div>
             </div>
           )
         }
-      </div>
 
+          </>
+        )}
+        {/* Global Thinking Indicator for Maximized View (Visible in all tabs) */}
+        {
+          isChatMaximized && chatLoading && (
+            <div
+              className="glass-thinking-indicator"
+              style={{
+                position: 'fixed',
+                bottom: '100px',
+                right: '40px',
+                zIndex: 10001,
+                background: 'var(--bg-card)',
+                backdropFilter: 'var(--card-blur)',
+                padding: '12px 24px',
+                borderRadius: '999px',
+                border: '1px solid var(--brand)',
+                boxShadow: '0 0 20px var(--brand-light)',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '12px',
+                animation: 'fadeIn 0.3s ease-out'
+              }}
+            >
+              <div className="icon-pulse" style={{ color: 'var(--brand)' }}>
+                <Sparkles size={18} />
+              </div>
+              <div style={{ color: 'var(--text-primary)', fontSize: '13px', fontWeight: 600 }}>
+                Assistant is thinking... <span style={{ color: 'var(--brand)', marginLeft: '4px' }}>({(thinkingTime / 1000).toFixed(2)}s)</span>
+              </div>
+            </div>
+          )
+        }
+      </div>
       <style jsx="true">{`
         @keyframes blink {
           0% { opacity: 1; }
@@ -2616,15 +3099,17 @@ const RightSidebar = ({
           display: flex;
           align-items: flex-end;
           gap: 12px;
-          padding: 12px 16px;
-          background: var(--border-light);
-          border-radius: 16px;
-          border: 1px solid var(--border);
-          transition: border-color 0.2s, background 0.2s;
+          padding: 12px 18px;
+          background: rgba(255, 255, 255, 0.03);
+          border-radius: 999px; /* Futuristic Pill */
+          border: 1px solid rgba(255, 255, 255, 0.08);
+          border-top: 1px solid rgba(255, 255, 255, 0.12);
+          transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
         }
         .chat-input-container:focus-within {
-          border-color: var(--brand);
-          background: var(--bg-card);
+          border-color: rgba(62, 166, 255, 0.4);
+          background: rgba(255, 255, 255, 0.06);
+          box-shadow: 0 0 20px rgba(62, 166, 255, 0.1);
         }
         .chat-input-container input, .chat-input-container textarea {
           border: none;
