@@ -34,7 +34,8 @@ from src.reasoning_agent import ReasoningAgent
 # Global Store for Reasoning (Simple Dict for InMemory)
 # session_id -> markdown string
 reasoning_store: Dict[str, str] = {}
-reasoning_agent_service = ReasoningAgent()
+from src.reasoning_agent import ReasoningAgent
+from src.neural_link_agent import neural_service
 
 # Load Env
 load_dotenv(dotenv_path="../.env")
@@ -285,6 +286,15 @@ async def get_reasoning(session_id: str):
     if not narrative:
         return {"status": "pending", "narrative": None}
     return {"status": "complete", "narrative": narrative}
+
+@app.get("/neural_link/trends/{ticker}")
+async def get_neural_trends(ticker: str):
+    """
+    Get Neural Link trends for a ticker using Google Search Agent.
+    """
+    print(f"Neural Link Request for {ticker}")
+    trends = await neural_service.get_trends(ticker)
+    return trends
 
 from fastapi import BackgroundTasks
 
