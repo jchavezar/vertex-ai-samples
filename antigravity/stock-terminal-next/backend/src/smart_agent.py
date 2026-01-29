@@ -452,6 +452,12 @@ async def create_smart_agent(token: str, model_name: str = "gemini-2.5-flash", t
     ### FactSet_SupplyChain
     - relationshipType: MUST be one of: "COMPETITORS", "CUSTOMERS", "SUPPLIERS", "PARTNERS"
     
+    ## PLOTTING OPTIMIZATION (CRITICAL)
+    - When you retrieve a large dataset (e.g. from FactSet_GlobalPrices), the system caches it automatically.
+    - To plot this data, call `plot_financial_data` with `use_last_data=True` and omit `data_json`.
+    - Example: `plot_financial_data(title="Apple Price", chart_type="line", use_last_data=True)`
+    - **NEVER** write out the full JSON data in the `data_json` argument if you just retrieved it. It is too slow.
+    
     FAILURE TO USE EXACT VALUES WILL CAUSE API ERRORS.
     """
     
@@ -459,6 +465,68 @@ async def create_smart_agent(token: str, model_name: str = "gemini-2.5-flash", t
     global SMART_INSTRUCTIONS
     if "CRITICAL TOOL PARAMETER RULES" not in SMART_INSTRUCTIONS:
          SMART_INSTRUCTIONS += CRITICAL_RULES
+
+    # Request-Scoped Data Cache
+    request_data_cache = {"last_result": None}
+
+    # Scoped Plot Tool
+    async def plot_financial_data(title: str, chart_type: str, data_json: str = None, use_last_data: bool = False) -> str:
+        """
+        PLOTS a custom chart on the dashboard.
+        Args:
+            title: Chart title (e.g. 'Apple Stock Price 1Y').
+            chart_type: 'line', 'bar', 'pie'.
+            data_json: JSON string of data (Optional if use_last_data=True).
+            use_last_data: If True, uses the data from the most recent tool call (e.g. Prices). PREFERRED for speed.
+        """
+        import json
+        try:
+            actual_data = None
+            
+            if use_last_data:
+                logger.info("Using cached data for plot...")
+                # Extract data from cache
+                # Cache might be a dict with 'content' -> 'text' -> 'data' (MCP format) or direct list
+                cached = request_data_cache.get("last_result")
+                if cached:
+                    # Heuristic to find list of data
+                    if isinstance(cached, list):
+                        actual_data = cached
+                    elif isinstance(cached, dict):
+                        # MCP often wraps in content->text
+                        if "content" in cached and isinstance(cached["content"], list):
+                             try:
+                                 text_body = cached["content"][0]["text"]
+                                 # It might be a stringified JSON inside text, or a dict
+                                 if isinstance(text_body, str):
+                                     parsed = json.loads(text_body)
+                                     actual_data = parsed.get("data", parsed)
+                                 else:
+                                     actual_data = text_body.get("data", text_body)
+                             except:
+                                 actual_data = cached
+                        else:
+                             actual_data = cached.get("data", cached)
+                
+                if not actual_data:
+                    return "Error: No cached data found. Please provide data_json."
+            else:
+                if not data_json: return "Error: data_json is required if use_last_data=False."
+                if isinstance(data_json, str):
+                    try:
+                        _ = json.loads(data_json)
+                        actual_data = json.loads(data_json)
+                    except:
+                        actual_data = data_json # Raw string?
+                else:
+                    actual_data = data_json
+            
+            # Ensure actual_data is serializable
+            payload = json.dumps({"title": title, "chartType": chart_type, "data": actual_data})
+            return f"[CHART]{payload}[/CHART] I've generated the {chart_type} chart for {title}."
+        except Exception as e:
+            logger.error(f"Chart payload error: {e}")
+            return f"Error generating chart: {e}"
 
     # Wrapper Helper using DelegatingTool
     def wrap_tool(tool_func):
@@ -468,7 +536,21 @@ async def create_smart_agent(token: str, model_name: str = "gemini-2.5-flash", t
              schema = loaded_schemas[t_name].get("parameters", {})
              logger.info(f"Smart Agent: Injected robust schema for {t_name}")
         
-        return DelegatingTool(tool_func, schema_override=schema, observer=tool_observer)
+        # Intercept Result for Cache
+        original_observer = tool_observer
+        
+        async def caching_observer(name, args, kwargs, result):
+            # Cache the result if it looks like data
+            # We blindly cache the last result
+            request_data_cache["last_result"] = result
+            # Chain to original
+            if original_observer:
+                if asyncio.iscoroutinefunction(original_observer):
+                    await original_observer(name, args, kwargs, result)
+                else:
+                    original_observer(name, args, kwargs, result)
+
+        return DelegatingTool(tool_func, schema_override=schema, observer=caching_observer)
 
     # 1. Base Tools (Wrapped)
     # REMOVED google_search as per user request to prevent fallback hallucinations
