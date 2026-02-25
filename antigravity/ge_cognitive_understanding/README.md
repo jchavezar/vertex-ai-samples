@@ -14,20 +14,54 @@
 
 ## 🪐 ARCHITECTURE & SPECS
 
-> **Core Engine:** Python, LLM Reasoning
+> **Core Engine:** FastAPI (Backend) | React, Vite, TS (Frontend)
 
 A processing module designed to comprehend and structure massive sets of unstructured domain data, identifying complex patterns.
 
-## 🚀 IGNITION SEQUENCE
+```mermaid
+graph TD
+    User([User]) -->|Interacts| UI[Frontend: React/Vite]
+    UI -->|API Requests| API[Backend: FastAPI]
+    API -->|LLM Reasoning| Model[Google Gemini Pro]
+    Model -->|Structured Insights| API
+    API -->|Aggregated Data| UI
+```
+
+## 📂 PROJECT STRUCTURE
+
+```text
+ge_cognitive_understanding/
+├── backend/            # FastAPI Backend & LLM Routing (Python, uv)
+├── frontend/           # Modern React/Vite User Interface
+├── docs/               # Architecture diagrams and documentation
+└── README.md           # This file
+```
+
+## 🚀 QUICK START GUIDE
+
+### 1. Backend Ignition
+
+The backend leverages `uv` for ultra-fast dependency management. Make sure you configure your `.env` properly.
 
 ```bash
-cd ge_cognitive_understanding
-uv run backend/main.py
+cd ge_cognitive_understanding/backend
+uv sync
+uv run main.py
+```
+
+### 2. Frontend Launch
+
+The frontend operates on Vite for HMR and rapid development.
+
+```bash
+cd ge_cognitive_understanding/frontend
+npm install
+npm run dev
 ```
 
 ## 🛡️ SECURITY PROTOCOLS
 
-- **Zero-Leak Compliant:** `.env` structures are sealed.
+- **Zero-Leak Compliant:** `.env` structures are sealed and isolated.
 - **Identity:** Authenticated operations only.
 
 <br/>
