@@ -19,33 +19,59 @@ INSTANCE_URL = os.environ.get("SERVICENOW_INSTANCE_URL")
 USER_ID_TOKEN = os.environ.get("USER_ID_TOKEN")
 USER_TOKEN = os.environ.get("USER_TOKEN")
 
+class FallbackSession(requests.Session):
+    def request(self, method, url, **kwargs):
+        # Fire the initial request
+        resp = super().request(method, url, **kwargs)
+        # Check if we got 401 Unauthorized and were using a JWT Bearer token
+        if resp.status_code == 401 and "Authorization" in self.headers and "Bearer" in self.headers["Authorization"]:
+            logger.warning("[ServiceNow MCP] 401 Unauthorized with JWT. Falling back to Basic Auth!")
+            self.headers.pop("Authorization", None)
+            fallback_user = os.environ.get("SERVICENOW_BASIC_AUTH_USER")
+            fallback_pass = os.environ.get("SERVICENOW_BASIC_AUTH_PASS")
+            if fallback_user and fallback_pass:
+                self.auth = (fallback_user, fallback_pass)
+                # Retry request with Basic Auth
+                resp = super().request(method, url, **kwargs)
+        return resp
+
 def _get_session() -> requests.Session:
     """
     Returns an authenticated requests session using the True JWT Bearer Flow.
     The USER_ID_TOKEN provided by Microsoft Entra ID is passed directly to ServiceNow as a Bearer token.
     ServiceNow validates this JWT using the configured OIDC provider and maps the 'upn' claim to a sys_user record.
+    If the JWT fails (401), the custom `FallbackSession` effortlessly switches to Basic Auth and retries.
     """
     if not INSTANCE_URL:
         raise ValueError("SERVICENOW_INSTANCE_URL is not set.")
         
-    session = requests.Session()
+    session = FallbackSession()
     session.headers.update({"Accept": "application/json", "Content-Type": "application/json"})
     
-    # Local fallback for debugging if Basic Auth is set
+    # 1. Real JWT Flow (Prioritized)
+    auth_token = USER_TOKEN or USER_ID_TOKEN
+    
+    # Optional debug logging for JWT (no verification)
+    if auth_token:
+        try:
+            import jwt
+            decoded = jwt.decode(auth_token, options={"verify_signature": False})
+            logger.info(f"[ServiceNow MCP] JWT Audience: {decoded.get('aud')}")
+            logger.info(f"[ServiceNow MCP] JWT UPN/preferred_username: {decoded.get('upn')} / {decoded.get('preferred_username')}")
+        except Exception as e:
+            logger.error(f"[ServiceNow MCP] Failed to decode JWT for logging: {e}")
+
+    if auth_token:
+        logger.info("[ServiceNow MCP] OIDC JWT Bearer token detected. Using Bearer Auth.")
+        session.headers.update({"Authorization": f"Bearer {auth_token}"})
+        return session
+        
+    # 2. Local fallback for developer instances
     fallback_user = os.environ.get("SERVICENOW_BASIC_AUTH_USER")
     fallback_pass = os.environ.get("SERVICENOW_BASIC_AUTH_PASS")
     if fallback_user and fallback_pass:
-        logger.info("[ServiceNow MCP] Falling back to Basic Auth using SERVICENOW_BASIC_AUTH_USER")
+        logger.info("[ServiceNow MCP] No OIDC JWT detected. Using Basic Auth fallback.")
         session.auth = (fallback_user, fallback_pass)
-        return session
-
-    auth_token = USER_ID_TOKEN or USER_TOKEN
-    if auth_token:
-        logger.info("[ServiceNow MCP] User OIDC JWT Bearer token detected.")
-        # But wait, if we reached here, basic auth wasn't set or we want to use token?
-        # The original logic used token for bear auth, but then forced basic auth if set?
-        # Let's keep it simple: if basic auth is set, use it. If not, use token.
-        session.headers.update({"Authorization": f"Bearer {auth_token}"})
         return session
         
     logger.error("No valid ServiceNow Authentication credentials mapped. Access Denied.")
@@ -60,7 +86,7 @@ def _get_api_url(table_name: str) -> str:
 # --- GENERIC TABLE API ---
 
 @mcp.tool()
-def query_table(table_name: str, query: str = "", limit: int = 10, offset: int = 0) -> str:
+def query_table(table_name: str, query: str = "", limit: int = 50, offset: int = 0) -> str:
     """
     Generic wrapper tool to query any ServiceNow table. Use with standard tables 
     like 'incident', 'problem', 'change_request', 'sc_task', 'sc_req_item'.
@@ -113,7 +139,7 @@ def query_table(table_name: str, query: str = "", limit: int = 10, offset: int =
 # --- SPECIFIC TICKET HELPERS ---
 
 @mcp.tool()
-def list_incidents(limit: int = 10, offset: int = 0, state: Optional[str] = None) -> str:
+def list_incidents(limit: int = 50, offset: int = 0, state: Optional[str] = None) -> str:
     """Lists incidents matching state rules (Pagination supported)."""
     q = "ORDERBYDESCsys_created_on"
     if state:
