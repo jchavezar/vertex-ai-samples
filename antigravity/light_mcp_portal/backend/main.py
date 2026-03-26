@@ -33,8 +33,19 @@ try:
     from google.adk.sessions.vertex_ai_session_service import VertexAiSessionService
     agent_engine_id = os.environ.get("AGENT_ENGINE_ID")
     if agent_engine_id:
-        logger.info(f"Using VertexAiSessionService with ID: {agent_engine_id}")
-        session_service = VertexAiSessionService(engine_id=agent_engine_id)
+        if "/" in agent_engine_id:
+            parts = agent_engine_id.split("/")
+            if len(parts) == 6:
+                p_project = parts[1]
+                p_location = parts[3]
+                p_id = parts[5]
+                logger.info(f"Using VertexAiSessionService with parsed project={p_project}, location={p_location}, id={p_id}")
+                session_service = VertexAiSessionService(project=p_project, location=p_location, agent_engine_id=p_id)
+            else:
+                logger.warning("AGENT_ENGINE_ID set but could not be parsed as resource name. Using as is.")
+                session_service = VertexAiSessionService(agent_engine_id=agent_engine_id)
+        else:
+            session_service = VertexAiSessionService(agent_engine_id=agent_engine_id)
     else:
         logger.info("AGENT_ENGINE_ID not set. Using InMemorySessionService fallback.")
         session_service = InMemorySessionService()
@@ -84,16 +95,17 @@ async def chat_stream(request: ChatRequest, raw_request: Request):
         runner = Runner(app_name="light_portal_router", agent=router, session_service=session_service)
         
         # Ensure session exists
-        await get_or_create_session("light_portal_router", request.session_id)
+        router_session = await get_or_create_session("light_portal_router", request.session_id)
+        router_session_id = router_session.id
         
         # We run the router and get the classification result
         msg_obj = types.Content(role="user", parts=[types.Part.from_text(text=request.prompt)])
-        stream = runner.run_async(user_id="default_user", session_id=request.session_id, new_message=msg_obj)
+        stream = runner.run_async(user_id="default_user", session_id=router_session_id, new_message=msg_obj)
         async for event in stream:
             pass # Consume stream to let it run and update session
             
         # Extract classification from session state (ADK stores output in state if output_key is set)
-        session = await session_service.get_session(app_name="light_portal_router", user_id="default_user", session_id=request.session_id)
+        session = await session_service.get_session(app_name="light_portal_router", user_id="default_user", session_id=router_session_id)
         classification = None
         if session and session.state:
             classification = session.state.get("router_classification")
@@ -115,22 +127,33 @@ async def chat_stream(request: ChatRequest, raw_request: Request):
         # 3. Route to corresponding Agent
         if intent == "SERVICENOW":
             # ServiceNow Route
-            agent, exit_stack = await get_servicenow_agent_with_mcp_tools()
+            agent, exit_stack = await get_servicenow_agent_with_mcp_tools(user_token=bearer_token)
             agent_runner = Runner(app_name="servicenow_agent", agent=agent, session_service=session_service)
             
             # Ensure session exists for ServiceNow
-            await get_or_create_session("servicenow_agent", request.session_id)
+            sn_session = await get_or_create_session("servicenow_agent", request.session_id)
+            sn_session_id = sn_session.id
             
+            accumulatedText = ""
             try:
                 # Stream content from ServiceNow Agent
                 msg_obj = types.Content(role="user", parts=[types.Part.from_text(text=request.prompt)])
-                async for event in agent_runner.run_async(user_id="default_user", session_id=request.session_id, new_message=msg_obj):
+                async for event in agent_runner.run_async(user_id="default_user", session_id=sn_session_id, new_message=msg_obj):
                     # Convert Event to UI format
                     if hasattr(event, "content") and event.content and event.content.parts:
-                        text = event.content.parts[0].text
-                        yield f"data: {json.dumps({'type': 'text', 'content': text})}\n\n"
+                        for part in event.content.parts:
+                            if hasattr(part, "text") and part.text:
+                                accumulatedText += part.text
+                                yield f"data: {json.dumps({'type': 'text', 'content': part.text})}\n\n"
+                            elif hasattr(part, "thought") and part.thought:
+                                logger.info(f"AI Thought: {part.thought}")
                     elif hasattr(event, "tool_call") and event.tool_call:
                         yield f"data: {json.dumps({'type': 'status', 'message': f'Calling Tool: {event.tool_call.function_name}', 'icon': 'tool'})}\n\n"
+                
+                if not accumulatedText:
+                    error_msg = "The ServiceNow agent failed to generate a response. This often happens if the tool call fails or the response is empty."
+                    logger.warning(f"Empty ServiceNow result for session {request.session_id}")
+                    yield f"data: {json.dumps({'type': 'text', 'content': error_msg})}\n\n"
             finally:
                 await exit_stack.aclose()
                 
@@ -147,7 +170,7 @@ async def chat_stream(request: ChatRequest, raw_request: Request):
                     PROJECT_NUMBER = "440133963879"
                     POOL_ID = "entra-id-oidc-pool-d"
                     PROVIDER_ID = "entra-id-oidc-pool-provider-de"
-                    audience = f"//iam.googleapis.com/projects/{PROJECT_NUMBER}/locations/global/workloadIdentityPools/{POOL_ID}/providers/{PROVIDER_ID}"
+                    audience = f"//iam.googleapis.com/locations/global/workforcePools/{POOL_ID}/providers/{PROVIDER_ID}"
                     
                     sts_payload = {
                         "audience": audience,
@@ -184,26 +207,60 @@ async def chat_stream(request: ChatRequest, raw_request: Request):
                 "Accept": "text/event-stream"
             }
             
+            # Dynamically fetch active DataStores for the specific Engine
+            try:
+                import google.auth
+                from google.auth.transport.requests import Request
+                admin_creds, _ = google.auth.default(scopes=["https://www.googleapis.com/auth/cloud-platform"])
+                if not admin_creds.valid:
+                    admin_creds.refresh(Request())
+                admin_token = admin_creds.token
+            except Exception as e:
+                logger.error(f"Failed to get ADC admin token: {e}")
+                admin_token = exchanged_token or bearer_token
+
+            ds_url = f"https://discoveryengine.googleapis.com/v1alpha/projects/{PROJECT_NUMBER}/locations/{LOCATION}/collections/default_collection/engines/{ENGINE_ID}/widgetConfigs/default_search_widget_config"
+            ds_headers = {
+                "Authorization": f"Bearer {admin_token}",
+                "Content-Type": "application/json",
+                "X-Goog-User-Project": PROJECT_NUMBER
+            }
+            dataStoreSpecs = []
+            try:
+                ds_resp = requests.get(ds_url, headers=ds_headers, timeout=10)
+                if ds_resp.status_code == 200:
+                    collections = ds_resp.json().get('collectionComponents', [{}])
+                    for comp in collections:
+                        for ds_comp in comp.get('dataStoreComponents', []):
+                            dataStoreSpecs.append({'dataStore': ds_comp['name']})
+                            logger.info(f"Dynamically mapped datastore: {ds_comp['name']}")
+            except Exception as e:
+                logger.error(f"Failed to fetch dynamic widgetConfigs: {e}")
+
             payload = {
-                "query": { "text": prompt },
-                "toolsSpec": {
+                "query": { "text": prompt }
+            }
+            if dataStoreSpecs:
+                payload["toolsSpec"] = {
+                    "vertexAiSearchSpec": { "dataStoreSpecs": dataStoreSpecs }
+                }
+            else:
+                payload["toolsSpec"] = {
                     "vertexAiSearchSpec": {
                         "dataStoreSpecs": [
                             {
-                                "dataStore": f"projects/{PROJECT_NUMBER}/locations/{LOCATION}/collections/default_collection/dataStores/{DATA_STORE_ID}",
-                                "description": "SharePoint Online Federated Corpus" 
+                                "dataStore": f"projects/{PROJECT_NUMBER}/locations/{LOCATION}/collections/default_collection/dataStores/{DATA_STORE_ID}"
                             }
                         ]
                     }
                 }
-            }
 
             logger.info(f"Calling Discovery Engine streamAssist at {assist_url}")
-            yield f"data: {json.dumps({'type': 'status', 'message': 'Authenticating and Searching SharePoint...', 'icon': 'lock'})}\n\n"
+            yield f"data: {json.dumps({'type': 'status', 'message': 'Searching SharePoint...', 'icon': 'search'})}\n\n"
             
             try:
-                # Streaming from discovery engine
-                response = requests.post(assist_url, headers=headers, json=payload, stream=True, timeout=60)
+                # Synchronous request to get the full JSON array
+                response = requests.post(assist_url, headers=headers, json=payload, stream=False, timeout=60)
                 
                 if response.status_code != 200:
                     error_msg = response.text
@@ -211,21 +268,94 @@ async def chat_stream(request: ChatRequest, raw_request: Request):
                     yield f"data: {json.dumps({'type': 'text', 'content': f'Error from Search API: {error_msg}'})}\n\n"
                     return
 
-                for line in response.iter_lines():
-                    if line:
-                        line_str = line.decode('utf-8')
-                        if line_str.startswith('data: '):
-                            try:
-                                event_data = json.loads(line_str[6:])
-                                if 'answer' in event_data and 'answerText' in event_data['answer']:
-                                    new_text = event_data['answer']['answerText']
-                                    yield f"data: {json.dumps({'type': 'text', 'content': new_text})}\n\n"
-                            except Exception as e:
-                                logger.error(f"Error parsing stream event: {e}")
+                try:
+                    resp_json = response.json()
+                    logger.info("### RAW SEARCH RESPONSE ###")
+                    logger.info(json.dumps(resp_json, indent=2))
+                    full_text = ""
+                    for chunk in resp_json:
+                        answer = chunk.get("answer", {})
+                        for reply in answer.get("replies", []):
+                            content = reply.get("groundedContent", {}).get("content", {})
+                            if "text" in content:
+                                full_text += content["text"]
+                    
+                    # Recursively extract citations from the entire payload
+                    found_results = []
+                    def find_grounding(obj):
+                        if isinstance(obj, list):
+                            for item in obj:
+                                find_grounding(item)
+                            return
+                        if isinstance(obj, dict):
+                            # Schema 1: searchResults (common in some configs)
+                            if "searchResults" in obj and isinstance(obj.get("searchResults"), list):
+                                for res in obj["searchResults"]:
+                                    doc = res.get("document", res)
+                                    struct = doc.get("structData", res.get("structData", {}))
+                                    name = doc.get("name", "")
+                                    title = struct.get("title") or (name.split('/')[-1] if name else "Source Material")
+                                    found_results.append({
+                                        "title": title,
+                                        "url": struct.get("url", struct.get("uri", "#")),
+                                        "snippet": struct.get("snippet", struct.get("description", ""))
+                                    })
+                            # Schema 2: textGroundingMetadata (used by streamAssist in this Engine)
+                            if "textGroundingMetadata" in obj and isinstance(obj.get("textGroundingMetadata"), dict):
+                                metadata = obj["textGroundingMetadata"]
+                                if "references" in metadata and isinstance(metadata["references"], list):
+                                    for ref in metadata["references"]:
+                                        doc_meta = ref.get("documentMetadata", {})
+                                        found_results.append({
+                                            "title": doc_meta.get("title", "Source Material"),
+                                            "url": doc_meta.get("uri", "#"),
+                                            "snippet": ref.get("content", "")
+                                        })
+                            # Schema 3: groundingChunks
+                            if "groundingMetadata" in obj and isinstance(obj.get("groundingMetadata"), dict):
+                                chunks = obj["groundingMetadata"].get("groundingChunks", [])
+                                if isinstance(chunks, list):
+                                    for chunk in chunks:
+                                        # Grounding chunks often contain a web or retrieved context
+                                        ret_ctx = chunk.get("retrievedContext", {})
+                                        found_results.append({
+                                            "title": ret_ctx.get("title", "Source Material"),
+                                            "url": ret_ctx.get("uri", "#"),
+                                            "snippet": ret_ctx.get("text", "")
+                                        })
                                 
-            except Exception as e:
-                logger.error(f"Exception during search streaming: {e}")
-                yield f"data: {json.dumps({'type': 'text', 'content': f'An error occurred during search: {str(e)}'})}\n\n"
+                            for k, v in obj.items():
+                                if k not in ("answerText", "text") and isinstance(v, (dict, list)):
+                                    find_grounding(v)
+                                    
+                    find_grounding(resp_json)
+                    
+                    if found_results:
+                        full_text += "\n\n---\n**Sources:**\n"
+                        seen_titles = set()
+                        idx = 1
+                        for res in found_results:
+                            title = str(res.get("title")).strip()
+                            url = str(res.get("url")).strip()
+                            snippet_text = str(res.get("snippet")).strip()
+                            
+                            unique_key = f"{title}-{url}"
+                            if unique_key not in seen_titles and snippet_text:
+                                seen_titles.add(unique_key)
+                                full_text += f"{idx}. **[{title}]({url})**\n   > {snippet_text}\n\n"
+                                idx += 1
+                                
+                    if not full_text:
+                        full_text = "Sorry, I could not find relevant information in SharePoint."
+                        
+                    yield f"data: {json.dumps({'type': 'text', 'content': full_text})}\n\n"
+                except Exception as e:
+                    logger.error(f"Error parsing Search JSON: {e}")
+                    yield f"data: {json.dumps({'type': 'text', 'content': 'Error parsing search results.'})}\n\n"
+                
+            except requests.exceptions.RequestException as e:
+                logger.error(f"Discovery Engine request failed: {e}")
+                yield f"data: {json.dumps({'type': 'text', 'content': f'Network Error: {str(e)}'})}\n\n"
             
         yield "data: [DONE]\n\n"
 

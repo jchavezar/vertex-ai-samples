@@ -9,7 +9,7 @@ class RouterResult(BaseModel):
     intent: str = Field(description="The intent of the user. Must be one of: 'SERVICENOW', 'SEARCH', 'CANCEL'")
     reasoning: str = Field(description="The reasoning behind the classification")
 
-def get_router_agent(model_name: str = "gemini-3-pro-preview") -> LlmAgent:
+def get_router_agent(model_name: str = "gemini-3-flash-preview") -> LlmAgent:
     """
     Returns a State-less Router Agent that classifies user intent into:
     - SERVICENOW: Asking about incidents, tickets, or ServiceNow actions.
