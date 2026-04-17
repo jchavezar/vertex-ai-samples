@@ -466,6 +466,39 @@ export default function App() {
                   Reconnect SP
                 </button>
               )}
+              <button className="btn-small" onClick={async () => {
+                setSessionToken(null);
+                setMessages([]);
+                setTraces([]);
+                setExpandedTraces(new Set());
+                setConnectionChecked(false);
+                localStorage.removeItem(spKey);
+
+                // Force fresh MSAL token (interactive if silent fails)
+                let token: string | null = null;
+                try {
+                  if (accounts[0]) {
+                    await instance.acquireTokenSilent({ ...loginRequest, account: accounts[0], forceRefresh: true });
+                    token = (await instance.acquireTokenSilent({ ...loginRequest, account: accounts[0] })).idToken;
+                  }
+                } catch {
+                  try {
+                    token = (await instance.acquireTokenPopup(loginRequest)).idToken;
+                  } catch { /* user cancelled */ }
+                }
+
+                // Re-check SP connection with fresh token
+                if (token) {
+                  const resp = await fetch('/api/sharepoint/check-connection', { headers: { 'X-Entra-Id-Token': token } });
+                  const data = await resp.json();
+                  setSpConnected(data.connected);
+                  data.connected ? localStorage.setItem(spKey, '1') : localStorage.removeItem(spKey);
+                  addBackendTraces(data._trace);
+                } else {
+                  setSpConnected(false);
+                }
+                setConnectionChecked(true);
+              }}>Clear Session</button>
               <button className="btn-small" onClick={() => instance.logoutPopup()}>Logout</button>
             </div>
           )}
