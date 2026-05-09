@@ -14,5 +14,700 @@
         "SMP-908"
       ]
     }
+  ],
+  "deep": [
+    {
+      "project": "SMP",
+      "samples": {
+        "recent": [
+          {
+            "key": "SMP-912",
+            "summary": "Quality Audit: https://acme-print-496544730367.us-central1.run.app/",
+            "status": "To Do",
+            "priority": "High",
+            "issuetype": "Task",
+            "assignee": null,
+            "labels": [],
+            "description": "Website Quality Audit: Detailed FindingsAudit Date: March 19, 2026\nURL: https://acme-print-496544730367.us-central1.run.app/1. Typographical & Grammatical ErrorsMisspelling: \"Embossed Glos\" (should be \"Gloss\")Misspelling: \"Crraft Paper\" (should be \"Craft Paper\")Grammar: \"...matte paper who looks great.\" (should be \"that\" or \"which\")2. Data Consistency & Pricing ErrorsCurrency Inconsistency: \"Cotton\" card in Pounds (\u00a3), others in Dollars ($).Pricing Calculation: $20.39/100 showing as \"$0.21 each\" (rounding/calculation error).3. Visual & Aesthetic IssuesStar Rating: 5-star icons used for 4.3 and 4.7 ratings.4. Navigation & Functional IssuesBroken Links: Main nav and footer links lead to \"#\".Search: Non-functional.For detailed report and screenshots, refer to the uploaded artifacts.",
+            "created": "2026-03-19T16:48:17.671-0400",
+            "resolutiondate": null
+          },
+          {
+            "key": "SMP-911",
+            "summary": "Website Quality Audit: Acme Print - [CRITICAL] Multiple Quality Issues Identified",
+            "status": "To Do",
+            "priority": "Medium",
+            "issuetype": "Task",
+            "assignee": null,
+            "labels": [],
+            "description": "Quality Audit Issues: Acme PrintThis report documents the quality issues found on Acme Print during the March 19th audit.1. Typographical & Grammatical Errors[CRITICAL] \"Embossed Glos\": Misspelled \"Glos\" (should be \"Gloss\") in the product title and description.[HIGH] \"Crraft Paper\": Misspelled \"Crraft\" (should be \"Craft\") in the product title and description.[LOW] \"Premium Matte\": Description uses \"matte paper who looks great\" (should be \"that\" or \"which\").2. Branding & Navigation[CRITICAL] Broken Navigation: Every primary navigation link (Home, Deals, Business Cards, About Us, Cart) points to a # placeholder. The site is currently non-functional.[MEDIUM] Conflicting Branding: Header contains \"Websites by Vista x Wix\", while primary brand is \"Acme Print\".3. Content Accuracy & Image Quality[HIGH] Product/Image Mismatch (Cotton): Description specifies \"bright-white paper,\" but the image displays a dark navy card with gold foil.[HIGH] Product/Image Mismatch (Crraft Paper): Description specifies \"Light brown\" paper, but the image displays a dark grey/black card.[MEDIUM] Image Reuse: \"Cotton\" product uses the same image as \"Foil Accent\". \"Crraft Paper\" uses the same image as \"Linen\".[ME",
+            "created": "2026-03-19T11:08:18.188-0400",
+            "resolutiondate": null
+          },
+          {
+            "key": "SMP-910",
+            "summary": "https://acme-print-496544730367.us-central1.run.app/",
+            "status": "To Do",
+            "priority": "High",
+            "issuetype": "Task",
+            "assignee": null,
+            "labels": [],
+            "description": "Website Quality Audit: acme-print-496544730367.us-central1.run.appCategorized Findings1. Misspellings & Typography\"Embossed Glos\": Found in the product grid. Should be \"Embossed Gloss\".\"Crraft Paper\": Found in the product grid. Should be \"Craft Paper\".2. Grammar & Copy Errors\"matte paper who looks great\": Grammatical error in product description. Should be \"that looks great\".3. Currency & Price InconsistenciesMixed Currency: The \"Cotton\" product is priced in GBP (\u00a3), while all others use USD ($).4. Image Quality & BrandingBroken Logo: The ACME Print logo in the header is a broken image link.Underexposed Image: The \"Linen\" product image is significantly darker and less clear than others.5. Layout & Functional IssuesDead Navigation: All navigation menu items, product links, and search buttons are placeholder '#' URLs.Alignment Issues: Horizontal spacing for star ratings and review counts is inconsistent in the product grid. Footer sections lack a consistent vertical baseline.Full report and screenshots available in the audit artifacts.",
+            "created": "2026-03-18T12:52:31.154-0400",
+            "resolutiondate": null
+          },
+          {
+            "key": "SMP-909",
+            "summary": "Website Quality Audit Findings: https://vistaprint-clone-496544730367.us-central1.run.app",
+            "status": "To Do",
+            "priority": "Medium",
+            "issuetype": "Task",
+            "assignee": null,
+            "labels": [],
+            "description": "The quality audit for https://vistaprint-clone-496544730367.us-central1.run.app identified several critical issues:1. Typographical & Grammar Errors\"Embossed Glos\": Located in the first product row on the homepage. Should be \"Embossed Gloss\".\"Crraft Paper\": Found in the \"Uncoated stocks\" section. Should be \"Craft Paper\".Grammar Issue: \"Premium Matte\" description says \"...matte paper who looks great.\" Should be \"that\" or \"which\".2. Data Consistency (Pricing & Currency)Mixed Currencies: \"Cotton\" product is priced in \u00a328.99, while other products are in USD ($).3. Layout & Functional IssuesCritical: Placeholder Links: Almost 100% of internal links (header, footer, product cards) use the # placeholder, making the site non-navigable.Non-functional Features: Search bar is purely visual with no input logic.Branding Case: Page title is \"vistaprint\" (lowercase).Detailed report and annotated screenshots will be uploaded to Google Workspace.",
+            "created": "2026-03-13T10:22:03.324-0400",
+            "resolutiondate": null
+          },
+          {
+            "key": "SMP-908",
+            "summary": "Quality Audit: https://vistaprint-clone-496544730367.us-central1.run.app",
+            "status": "To Do",
+            "priority": "High",
+            "issuetype": "Task",
+            "assignee": null,
+            "labels": [],
+            "description": "Audit Findings: https://vistaprint-clone-496544730367.us-central1.run.appSummaryThe quality audit identified several critical issues affecting content accuracy, functional integrity, and visual consistency. The site currently has significant misspellings, currency inconsistencies, and non-functional navigation.1. Typographical & Grammar Errors\"Embossed Glos\": Located in the product grid on the homepage. Should be \"Embossed Gloss\".\"Crraft Paper\": Found in the product grid. Should be \"Craft Paper\".Grammar Issue: \"Premium Matte\" description says \"...matte paper who looks great.\" Should be \"that\" or \"which\".2. Data Consistency (Pricing & Currency)Mixed Currencies: \"Cotton\" product is priced in \u00a328.99, while other products are in USD ($).Pricing Calculation Error: \"Embossed Glos\" lists \"$0.21 each / 100 units\" for total $20.29 ($20.29 / 100 = $0.2029).3. Layout & Functional IssuesPlaceholder Links: Most navigation links in the header and footer use the # placeholder.Non-functional Features: Search bar and checkout flows are mostly non-functional.Header Redundancy: Breadcrumb and H1 title are identical and adjacent.",
+            "created": "2026-03-13T08:27:36.577-0400",
+            "resolutiondate": null
+          },
+          {
+            "key": "SMP-907",
+            "summary": "Quality Audit: https://vistaprint-clone-496544730367.us-central1.run.app",
+            "status": "To Do",
+            "priority": "Medium",
+            "issuetype": "Task",
+            "assignee": null,
+            "labels": [],
+            "description": "Audit Findings: https://vistaprint-clone-496544730367.us-central1.run.appSummaryThe quality audit identified several critical issues affecting content accuracy, functional integrity, and visual consistency. The site currently has significant misspellings, currency inconsistencies, and non-functional navigation.1. Typographical & Grammar Errors\"Embossed Glos\": Located in the product grid on the homepage. Should be \"Embossed Gloss\".\"Crraft Paper\": Found in the product grid. Should be \"Craft Paper\".Grammar Issue: \"Premium Matte\" description says \"...matte paper who looks great.\" Should be \"that\" or \"which\".2. Data Consistency (Pricing & Currency)Mixed Currencies: \"Cotton\" product is priced in \u00a328.99, while other products are in USD ($33.99).3. Image QualityUnderexposed Image: The \"Linen\" business cards image is underexposed and lacks contrast.4. Layout & Functional IssuesPlaceholder Links: Most navigation links in the header and footer use the # placeholder.Non-functional Features: Search bar and checkout flows are mostly non-functional.",
+            "created": "2026-03-13T08:17:52.044-0400",
+            "resolutiondate": null
+          },
+          {
+            "key": "SMP-905",
+            "summary": "Website Quality Audit: https://vistaprint-clone-496544730367.us-central1.run.app",
+            "status": "To Do",
+            "priority": "High",
+            "issuetype": "Task",
+            "assignee": null,
+            "labels": [],
+            "description": "Website Quality Audit: Issues List1. Misspellings[HOMEPAGE] \"Embossed Glos\" (should be \"Gloss\") in product title.[HOMEPAGE] \"Crraft Paper\" (should be \"Craft\") in product name.2. Grammar/Copy Errors[HOMEPAGE] Grammatical error in: \"A thicker version of our shine-free matte paper who looks great.\" (Should use \"that\" or \"which\"). Found in product description on major cards.3. Currency/Price Inconsistencies[HOMEPAGE] \"Cotton\" business cards use GBP (\u00a328.99) while others use USD ($).[HOMEPAGE] Inconsistent spacing: \"From $ 18.99\" vs \"From $33.99\".4. Alignment Issues[HOMEPAGE] Floating mouse/scroll icon below product grid.[FOOTER] TrustScore star graphic is floating on the far right, disconnected from text.[PRODUCT CARDS] Floating \"0\" or badge character above \"40% off\" tags.[PRODUCT GRID] Vertical baseline inconsistency: \"Linen\" product card is shifted 1-2px higher than adjacent cards.5. Functional Issues[NAVIGATION] All main menu links (Business Cards, Postcards, etc.) are placeholders (#).[ACCOUNT/CART] \"My Account\" and \"Cart\" links are placeholders (#).[FOOTER] All links (About Us, Careers, etc.) are placeholders (#).6. Image Quality & Assets[ASSETS] Duplicate images used for differen",
+            "created": "2026-03-12T07:56:58.330-0400",
+            "resolutiondate": null
+          },
+          {
+            "key": "SMP-903",
+            "summary": "Barry Task 2",
+            "status": "Done",
+            "priority": "Medium",
+            "issuetype": "Task",
+            "assignee": null,
+            "labels": [],
+            "description": "this is the second task. ",
+            "created": "2026-01-07T13:01:42.540-0500",
+            "resolutiondate": "2026-01-07T13:02:21.310-0500"
+          },
+          {
+            "key": "SMP-902",
+            "summary": "Barry Task 2",
+            "status": "Done",
+            "priority": "Medium",
+            "issuetype": "Task",
+            "assignee": null,
+            "labels": [],
+            "description": "this is the second second task",
+            "created": "2026-01-07T13:01:33.836-0500",
+            "resolutiondate": "2026-01-07T13:02:19.180-0500"
+          },
+          {
+            "key": "SMP-901",
+            "summary": "Barry Task 1",
+            "status": "Done",
+            "priority": "Medium",
+            "issuetype": "Task",
+            "assignee": null,
+            "labels": [],
+            "description": "this is the first task",
+            "created": "2026-01-07T13:01:27.933-0500",
+            "resolutiondate": "2026-01-07T13:02:16.979-0500"
+          }
+        ],
+        "To Do": [
+          {
+            "key": "SMP-912",
+            "summary": "Quality Audit: https://acme-print-496544730367.us-central1.run.app/",
+            "status": "To Do",
+            "priority": "High",
+            "issuetype": "Task",
+            "assignee": null,
+            "labels": [],
+            "description": "Website Quality Audit: Detailed FindingsAudit Date: March 19, 2026\nURL: https://acme-print-496544730367.us-central1.run.app/1. Typographical & Grammatical ErrorsMisspelling: \"Embossed Glos\" (should be \"Gloss\")Misspelling: \"Crraft Paper\" (should be \"Craft Paper\")Grammar: \"...matte paper who looks great.\" (should be \"that\" or \"which\")2. Data Consistency & Pricing ErrorsCurrency Inconsistency: \"Cotton\" card in Pounds (\u00a3), others in Dollars ($).Pricing Calculation: $20.39/100 showing as \"$0.21 each\" (rounding/calculation error).3. Visual & Aesthetic IssuesStar Rating: 5-star icons used for 4.3 and 4.7 ratings.4. Navigation & Functional IssuesBroken Links: Main nav and footer links lead to \"#\".Search: Non-functional.For detailed report and screenshots, refer to the uploaded artifacts.",
+            "created": "2026-03-19T16:48:17.671-0400",
+            "resolutiondate": null
+          },
+          {
+            "key": "SMP-911",
+            "summary": "Website Quality Audit: Acme Print - [CRITICAL] Multiple Quality Issues Identified",
+            "status": "To Do",
+            "priority": "Medium",
+            "issuetype": "Task",
+            "assignee": null,
+            "labels": [],
+            "description": "Quality Audit Issues: Acme PrintThis report documents the quality issues found on Acme Print during the March 19th audit.1. Typographical & Grammatical Errors[CRITICAL] \"Embossed Glos\": Misspelled \"Glos\" (should be \"Gloss\") in the product title and description.[HIGH] \"Crraft Paper\": Misspelled \"Crraft\" (should be \"Craft\") in the product title and description.[LOW] \"Premium Matte\": Description uses \"matte paper who looks great\" (should be \"that\" or \"which\").2. Branding & Navigation[CRITICAL] Broken Navigation: Every primary navigation link (Home, Deals, Business Cards, About Us, Cart) points to a # placeholder. The site is currently non-functional.[MEDIUM] Conflicting Branding: Header contains \"Websites by Vista x Wix\", while primary brand is \"Acme Print\".3. Content Accuracy & Image Quality[HIGH] Product/Image Mismatch (Cotton): Description specifies \"bright-white paper,\" but the image displays a dark navy card with gold foil.[HIGH] Product/Image Mismatch (Crraft Paper): Description specifies \"Light brown\" paper, but the image displays a dark grey/black card.[MEDIUM] Image Reuse: \"Cotton\" product uses the same image as \"Foil Accent\". \"Crraft Paper\" uses the same image as \"Linen\".[ME",
+            "created": "2026-03-19T11:08:18.188-0400",
+            "resolutiondate": null
+          },
+          {
+            "key": "SMP-910",
+            "summary": "https://acme-print-496544730367.us-central1.run.app/",
+            "status": "To Do",
+            "priority": "High",
+            "issuetype": "Task",
+            "assignee": null,
+            "labels": [],
+            "description": "Website Quality Audit: acme-print-496544730367.us-central1.run.appCategorized Findings1. Misspellings & Typography\"Embossed Glos\": Found in the product grid. Should be \"Embossed Gloss\".\"Crraft Paper\": Found in the product grid. Should be \"Craft Paper\".2. Grammar & Copy Errors\"matte paper who looks great\": Grammatical error in product description. Should be \"that looks great\".3. Currency & Price InconsistenciesMixed Currency: The \"Cotton\" product is priced in GBP (\u00a3), while all others use USD ($).4. Image Quality & BrandingBroken Logo: The ACME Print logo in the header is a broken image link.Underexposed Image: The \"Linen\" product image is significantly darker and less clear than others.5. Layout & Functional IssuesDead Navigation: All navigation menu items, product links, and search buttons are placeholder '#' URLs.Alignment Issues: Horizontal spacing for star ratings and review counts is inconsistent in the product grid. Footer sections lack a consistent vertical baseline.Full report and screenshots available in the audit artifacts.",
+            "created": "2026-03-18T12:52:31.154-0400",
+            "resolutiondate": null
+          },
+          {
+            "key": "SMP-909",
+            "summary": "Website Quality Audit Findings: https://vistaprint-clone-496544730367.us-central1.run.app",
+            "status": "To Do",
+            "priority": "Medium",
+            "issuetype": "Task",
+            "assignee": null,
+            "labels": [],
+            "description": "The quality audit for https://vistaprint-clone-496544730367.us-central1.run.app identified several critical issues:1. Typographical & Grammar Errors\"Embossed Glos\": Located in the first product row on the homepage. Should be \"Embossed Gloss\".\"Crraft Paper\": Found in the \"Uncoated stocks\" section. Should be \"Craft Paper\".Grammar Issue: \"Premium Matte\" description says \"...matte paper who looks great.\" Should be \"that\" or \"which\".2. Data Consistency (Pricing & Currency)Mixed Currencies: \"Cotton\" product is priced in \u00a328.99, while other products are in USD ($).3. Layout & Functional IssuesCritical: Placeholder Links: Almost 100% of internal links (header, footer, product cards) use the # placeholder, making the site non-navigable.Non-functional Features: Search bar is purely visual with no input logic.Branding Case: Page title is \"vistaprint\" (lowercase).Detailed report and annotated screenshots will be uploaded to Google Workspace.",
+            "created": "2026-03-13T10:22:03.324-0400",
+            "resolutiondate": null
+          },
+          {
+            "key": "SMP-908",
+            "summary": "Quality Audit: https://vistaprint-clone-496544730367.us-central1.run.app",
+            "status": "To Do",
+            "priority": "High",
+            "issuetype": "Task",
+            "assignee": null,
+            "labels": [],
+            "description": "Audit Findings: https://vistaprint-clone-496544730367.us-central1.run.appSummaryThe quality audit identified several critical issues affecting content accuracy, functional integrity, and visual consistency. The site currently has significant misspellings, currency inconsistencies, and non-functional navigation.1. Typographical & Grammar Errors\"Embossed Glos\": Located in the product grid on the homepage. Should be \"Embossed Gloss\".\"Crraft Paper\": Found in the product grid. Should be \"Craft Paper\".Grammar Issue: \"Premium Matte\" description says \"...matte paper who looks great.\" Should be \"that\" or \"which\".2. Data Consistency (Pricing & Currency)Mixed Currencies: \"Cotton\" product is priced in \u00a328.99, while other products are in USD ($).Pricing Calculation Error: \"Embossed Glos\" lists \"$0.21 each / 100 units\" for total $20.29 ($20.29 / 100 = $0.2029).3. Layout & Functional IssuesPlaceholder Links: Most navigation links in the header and footer use the # placeholder.Non-functional Features: Search bar and checkout flows are mostly non-functional.Header Redundancy: Breadcrumb and H1 title are identical and adjacent.",
+            "created": "2026-03-13T08:27:36.577-0400",
+            "resolutiondate": null
+          },
+          {
+            "key": "SMP-907",
+            "summary": "Quality Audit: https://vistaprint-clone-496544730367.us-central1.run.app",
+            "status": "To Do",
+            "priority": "Medium",
+            "issuetype": "Task",
+            "assignee": null,
+            "labels": [],
+            "description": "Audit Findings: https://vistaprint-clone-496544730367.us-central1.run.appSummaryThe quality audit identified several critical issues affecting content accuracy, functional integrity, and visual consistency. The site currently has significant misspellings, currency inconsistencies, and non-functional navigation.1. Typographical & Grammar Errors\"Embossed Glos\": Located in the product grid on the homepage. Should be \"Embossed Gloss\".\"Crraft Paper\": Found in the product grid. Should be \"Craft Paper\".Grammar Issue: \"Premium Matte\" description says \"...matte paper who looks great.\" Should be \"that\" or \"which\".2. Data Consistency (Pricing & Currency)Mixed Currencies: \"Cotton\" product is priced in \u00a328.99, while other products are in USD ($33.99).3. Image QualityUnderexposed Image: The \"Linen\" business cards image is underexposed and lacks contrast.4. Layout & Functional IssuesPlaceholder Links: Most navigation links in the header and footer use the # placeholder.Non-functional Features: Search bar and checkout flows are mostly non-functional.",
+            "created": "2026-03-13T08:17:52.044-0400",
+            "resolutiondate": null
+          },
+          {
+            "key": "SMP-905",
+            "summary": "Website Quality Audit: https://vistaprint-clone-496544730367.us-central1.run.app",
+            "status": "To Do",
+            "priority": "High",
+            "issuetype": "Task",
+            "assignee": null,
+            "labels": [],
+            "description": "Website Quality Audit: Issues List1. Misspellings[HOMEPAGE] \"Embossed Glos\" (should be \"Gloss\") in product title.[HOMEPAGE] \"Crraft Paper\" (should be \"Craft\") in product name.2. Grammar/Copy Errors[HOMEPAGE] Grammatical error in: \"A thicker version of our shine-free matte paper who looks great.\" (Should use \"that\" or \"which\"). Found in product description on major cards.3. Currency/Price Inconsistencies[HOMEPAGE] \"Cotton\" business cards use GBP (\u00a328.99) while others use USD ($).[HOMEPAGE] Inconsistent spacing: \"From $ 18.99\" vs \"From $33.99\".4. Alignment Issues[HOMEPAGE] Floating mouse/scroll icon below product grid.[FOOTER] TrustScore star graphic is floating on the far right, disconnected from text.[PRODUCT CARDS] Floating \"0\" or badge character above \"40% off\" tags.[PRODUCT GRID] Vertical baseline inconsistency: \"Linen\" product card is shifted 1-2px higher than adjacent cards.5. Functional Issues[NAVIGATION] All main menu links (Business Cards, Postcards, etc.) are placeholders (#).[ACCOUNT/CART] \"My Account\" and \"Cart\" links are placeholders (#).[FOOTER] All links (About Us, Careers, etc.) are placeholders (#).6. Image Quality & Assets[ASSETS] Duplicate images used for differen",
+            "created": "2026-03-12T07:56:58.330-0400",
+            "resolutiondate": null
+          },
+          {
+            "key": "SMP-799",
+            "summary": "[Suzuki Boulevard C50] Constant Hot Stall",
+            "status": "To Do",
+            "priority": "Medium",
+            "issuetype": "Task",
+            "assignee": null,
+            "labels": [],
+            "description": "Stalling when hot reported by customer. Constant.\nFix: Tightened loose fasteners to torque spec.",
+            "created": "2026-01-06T23:00:19.835-0500",
+            "resolutiondate": null
+          },
+          {
+            "key": "SMP-798",
+            "summary": "[RE Himalayan] Cold Valve Clearance",
+            "status": "To Do",
+            "priority": "Medium",
+            "issuetype": "Task",
+            "assignee": null,
+            "labels": [],
+            "description": "Valve clearance tight reported by customer. Cold start only.\nFix: Diagnosed wiring fault and repaired harness.",
+            "created": "2026-01-06T23:00:18.500-0500",
+            "resolutiondate": null
+          },
+          {
+            "key": "SMP-797",
+            "summary": "[KTM 890 Adventure] Load Sprocket Wear",
+            "status": "To Do",
+            "priority": "Medium",
+            "issuetype": "Task",
+            "assignee": null,
+            "labels": [],
+            "description": "Sprocket wear hooked reported by customer. Under load.\nFix: Cleaned and lubricated affected area.",
+            "created": "2026-01-06T23:00:17.549-0500",
+            "resolutiondate": null
+          }
+        ],
+        "In Progress": [
+          {
+            "key": "SMP-435",
+            "summary": "[Ducati] Design high-flow radiator core prototype",
+            "status": "In Progress",
+            "priority": "Medium",
+            "issuetype": "Task",
+            "assignee": null,
+            "labels": [],
+            "description": "Design a new radiator core with 15% increased surface area to improve heat dissipation.\nRequirements:Must fit within existing fairing envelope.Maintain weight within +200g of stock.",
+            "created": "2026-01-06T22:31:44.520-0500",
+            "resolutiondate": null
+          },
+          {
+            "key": "SMP-250",
+            "summary": "[BMW R1200GS] High Mileage Stanchion Failure",
+            "status": "In Progress",
+            "priority": "Medium",
+            "issuetype": "Task",
+            "assignee": "Jesus",
+            "labels": [],
+            "description": "Customer Report:\n\"Suspension issue: fork stanchion crimps are failing. Observed at 30500 miles.\"Vehicle Information:Make: BMWModel: R1200GSYear: 2015Category: SuspensionTechnician Notes:\nHigh mileage bike, but this failure is premature and related to the known recall.Corrective Action:\nRecall performed: Installed crimping bushes on fork tubes.",
+            "created": "2025-11-28T11:49:26.033-0500",
+            "resolutiondate": null
+          },
+          {
+            "key": "SMP-247",
+            "summary": "[BMW R1200GS] Spline Service Required",
+            "status": "In Progress",
+            "priority": "Medium",
+            "issuetype": "Task",
+            "assignee": "Jesus",
+            "labels": [],
+            "description": "Customer Report:\n\"Issue reported: rust found on driveshaft splines.\"Vehicle Information:Make: BMWModel: R1200GSYear: 2013Category: DrivetrainTechnician Notes:\nSplines showing signs of dryness and corrosion. Service action recommended to prevent failure.Corrective Action:\nService Action: Vent valve retrofit and spline lube.",
+            "created": "2025-11-28T11:48:07.461-0500",
+            "resolutiondate": null
+          },
+          {
+            "key": "SMP-108",
+            "summary": "Bug: flet command not found after pip install",
+            "status": "In Progress",
+            "priority": "Medium",
+            "issuetype": "Task",
+            "assignee": "sockcop",
+            "labels": [
+              "cli",
+              "installation",
+              "path"
+            ],
+            "description": "Description\nAfter running pip install flet, the flet command is not available in the terminal because the script path is not in the system PATH.EnvironmentOS: macOS / LinuxPython: 3.10+Steps to ReproduceCreate a new venv.Run pip install flet.Try running flet run.Expected Behavior\nThe flet command should be executable.Actual Behavior\ncommand not found: flet",
+            "created": "2025-11-21T11:26:59.143-0500",
+            "resolutiondate": null
+          },
+          {
+            "key": "SMP-105",
+            "summary": "Bug: VerticalDivider width ignored in Row",
+            "status": "In Progress",
+            "priority": "Medium",
+            "issuetype": "Task",
+            "assignee": "Jesus Chavez",
+            "labels": [
+              "bug",
+              "divider",
+              "layout"
+            ],
+            "description": "Description\nThe VerticalDivider component width property is ignored when it is a direct child of a Row, defaulting to 1px.Code SampleRow([Text(\"A\"), VerticalDivider(width=20), Text(\"B\")])Result\nNo space between A and B, just a thin line.",
+            "created": "2025-11-21T11:26:56.808-0500",
+            "resolutiondate": null
+          },
+          {
+            "key": "SMP-102",
+            "summary": "Bug: FilePicker upload freezes with 1GB+ files",
+            "status": "In Progress",
+            "priority": "Medium",
+            "issuetype": "Task",
+            "assignee": "Jesus",
+            "labels": [
+              "bug",
+              "filepicker",
+              "performance"
+            ],
+            "description": "Description\nThe FilePicker upload process freezes and eventually times out when attempting to upload files larger than 1GB.Error Log\nTimeoutError: Connection lost after 60 seconds.Likely Cause\nDefault timeout in the upload handler is too short or memory buffer issue.",
+            "created": "2025-11-21T11:26:54.343-0500",
+            "resolutiondate": null
+          },
+          {
+            "key": "SMP-99",
+            "summary": "Feature: Add Chart component Line, Bar, Pie",
+            "status": "In Progress",
+            "priority": "Medium",
+            "issuetype": "Task",
+            "assignee": "sockcop",
+            "labels": [
+              "charts",
+              "dataviz",
+              "feature"
+            ],
+            "description": "Description\nImplement native charting components (LineChart, BarChart, PieChart) to visualize data without relying on external libraries like Matplotlib.RequirementsInteractive tooltips.Animations on data update.Customizable colors and axes.Why?\nMatplotlib images are static and don't feel native.",
+            "created": "2025-11-21T11:26:51.934-0500",
+            "resolutiondate": null
+          },
+          {
+            "key": "SMP-96",
+            "summary": "Task: Localize error messages to Spanish and French",
+            "status": "In Progress",
+            "priority": "Medium",
+            "issuetype": "Task",
+            "assignee": "Jesus Chavez",
+            "labels": [
+              "i18n",
+              "localization",
+              "task"
+            ],
+            "description": "Description\nLocalize the default error messages and dialogs provided by the Flet framework into Spanish and French.ScopeConnection errors.Validation messages.Default file picker labels.Languages\nES, FR",
+            "created": "2025-11-21T11:26:49.291-0500",
+            "resolutiondate": null
+          },
+          {
+            "key": "SMP-92",
+            "summary": "Bug: AnimatedSwitcher transition chopped on high refresh rate",
+            "status": "In Progress",
+            "priority": "Medium",
+            "issuetype": "Task",
+            "assignee": "sockcop",
+            "labels": [
+              "animation",
+              "bug",
+              "performance"
+            ],
+            "description": "Description\nThe AnimatedSwitcher transition animation appears chopped or skips frames on displays with refresh rates higher than 60Hz.Hardware\nMonitor: 144Hz refresh rate.Observation\nAnimation seems locked to 60fps, causing visual jitter.",
+            "created": "2025-11-21T11:26:45.855-0500",
+            "resolutiondate": null
+          },
+          {
+            "key": "SMP-89",
+            "summary": "Bug: DatePicker locale not updating dynamically",
+            "status": "In Progress",
+            "priority": "Medium",
+            "issuetype": "Task",
+            "assignee": "Jesus",
+            "labels": [
+              "bug",
+              "datepicker",
+              "i18n"
+            ],
+            "description": "Description\nThe DatePicker component does not update its language/locale when the app's locale is changed dynamically at runtime.StepsInit app in 'en'.Open DatePicker (English).Change app locale to 'es'.Open DatePicker.Result\nStill in English.",
+            "created": "2025-11-21T11:26:43.411-0500",
+            "resolutiondate": null
+          }
+        ],
+        "Done": [
+          {
+            "key": "SMP-903",
+            "summary": "Barry Task 2",
+            "status": "Done",
+            "priority": "Medium",
+            "issuetype": "Task",
+            "assignee": null,
+            "labels": [],
+            "description": "this is the second task. ",
+            "created": "2026-01-07T13:01:42.540-0500",
+            "resolutiondate": "2026-01-07T13:02:21.310-0500"
+          },
+          {
+            "key": "SMP-902",
+            "summary": "Barry Task 2",
+            "status": "Done",
+            "priority": "Medium",
+            "issuetype": "Task",
+            "assignee": null,
+            "labels": [],
+            "description": "this is the second second task",
+            "created": "2026-01-07T13:01:33.836-0500",
+            "resolutiondate": "2026-01-07T13:02:19.180-0500"
+          },
+          {
+            "key": "SMP-901",
+            "summary": "Barry Task 1",
+            "status": "Done",
+            "priority": "Medium",
+            "issuetype": "Task",
+            "assignee": null,
+            "labels": [],
+            "description": "this is the first task",
+            "created": "2026-01-07T13:01:27.933-0500",
+            "resolutiondate": "2026-01-07T13:02:16.979-0500"
+          },
+          {
+            "key": "SMP-900",
+            "summary": "[RE Interceptor 650] Intermittent Gasket Leak",
+            "status": "Done",
+            "priority": "Medium",
+            "issuetype": "Task",
+            "assignee": null,
+            "labels": [],
+            "description": "Oil leak from gasket reported by customer. Intermittent.\nFix: Diagnosed wiring fault and repaired harness.",
+            "created": "2026-01-06T23:06:55.407-0500",
+            "resolutiondate": "2026-01-06T23:08:13.532-0500"
+          },
+          {
+            "key": "SMP-899",
+            "summary": "[KTM 890 Adventure] Intermittent Quickshifter",
+            "status": "Done",
+            "priority": "Medium",
+            "issuetype": "Task",
+            "assignee": null,
+            "labels": [],
+            "description": "Quickshifter fail reported by customer. Intermittent.\nFix: Diagnosed wiring fault and repaired harness.",
+            "created": "2026-01-06T23:06:54.451-0500",
+            "resolutiondate": "2026-01-06T23:08:12.808-0500"
+          },
+          {
+            "key": "SMP-898",
+            "summary": "[Harley Fat Bob 114] Cold Master Leak",
+            "status": "Done",
+            "priority": "Medium",
+            "issuetype": "Task",
+            "assignee": null,
+            "labels": [],
+            "description": "Master cylinder leak reported by customer. Cold start only.\nFix: Tightened loose fasteners to torque spec.",
+            "created": "2026-01-06T23:06:53.557-0500",
+            "resolutiondate": "2026-01-06T23:08:12.134-0500"
+          },
+          {
+            "key": "SMP-897",
+            "summary": "[Triumph Trident 660] Intermittent Rough Idle",
+            "status": "Done",
+            "priority": "Medium",
+            "issuetype": "Task",
+            "assignee": null,
+            "labels": [],
+            "description": "Rough idle reported by customer. Intermittent.\nFix: Replaced seals and gaskets.",
+            "created": "2026-01-06T23:06:52.614-0500",
+            "resolutiondate": "2026-01-06T23:08:11.536-0500"
+          },
+          {
+            "key": "SMP-896",
+            "summary": "[Suzuki DR650] Constant Caliper Seizure",
+            "status": "Done",
+            "priority": "Medium",
+            "issuetype": "Task",
+            "assignee": null,
+            "labels": [],
+            "description": "Caliper seizure reported by customer. Constant.\nFix: Tightened loose fasteners to torque spec.",
+            "created": "2026-01-06T23:06:51.716-0500",
+            "resolutiondate": "2026-01-06T23:08:10.856-0500"
+          },
+          {
+            "key": "SMP-895",
+            "summary": "[RE Continental GT 650] Intermittent Cam Rattle",
+            "status": "Done",
+            "priority": "Medium",
+            "issuetype": "Task",
+            "assignee": null,
+            "labels": [],
+            "description": "Cam chain rattle reported by customer. Intermittent.\nFix: Updated ECU firmware to latest version.",
+            "created": "2026-01-06T23:06:50.913-0500",
+            "resolutiondate": "2026-01-06T23:08:10.092-0500"
+          },
+          {
+            "key": "SMP-894",
+            "summary": "[RE Classic 350] Cold Master Leak",
+            "status": "Done",
+            "priority": "Medium",
+            "issuetype": "Task",
+            "assignee": null,
+            "labels": [],
+            "description": "Master cylinder leak reported by customer. Cold start only.\nFix: Replaced faulty component under warranty.",
+            "created": "2026-01-06T23:06:49.980-0500",
+            "resolutiondate": "2026-01-06T23:08:09.272-0500"
+          }
+        ],
+        "High": [
+          {
+            "key": "SMP-912",
+            "summary": "Quality Audit: https://acme-print-496544730367.us-central1.run.app/",
+            "status": "To Do",
+            "priority": "High",
+            "issuetype": "Task",
+            "assignee": null,
+            "labels": [],
+            "description": "Website Quality Audit: Detailed FindingsAudit Date: March 19, 2026\nURL: https://acme-print-496544730367.us-central1.run.app/1. Typographical & Grammatical ErrorsMisspelling: \"Embossed Glos\" (should be \"Gloss\")Misspelling: \"Crraft Paper\" (should be \"Craft Paper\")Grammar: \"...matte paper who looks great.\" (should be \"that\" or \"which\")2. Data Consistency & Pricing ErrorsCurrency Inconsistency: \"Cotton\" card in Pounds (\u00a3), others in Dollars ($).Pricing Calculation: $20.39/100 showing as \"$0.21 each\" (rounding/calculation error).3. Visual & Aesthetic IssuesStar Rating: 5-star icons used for 4.3 and 4.7 ratings.4. Navigation & Functional IssuesBroken Links: Main nav and footer links lead to \"#\".Search: Non-functional.For detailed report and screenshots, refer to the uploaded artifacts.",
+            "created": "2026-03-19T16:48:17.671-0400",
+            "resolutiondate": null
+          },
+          {
+            "key": "SMP-910",
+            "summary": "https://acme-print-496544730367.us-central1.run.app/",
+            "status": "To Do",
+            "priority": "High",
+            "issuetype": "Task",
+            "assignee": null,
+            "labels": [],
+            "description": "Website Quality Audit: acme-print-496544730367.us-central1.run.appCategorized Findings1. Misspellings & Typography\"Embossed Glos\": Found in the product grid. Should be \"Embossed Gloss\".\"Crraft Paper\": Found in the product grid. Should be \"Craft Paper\".2. Grammar & Copy Errors\"matte paper who looks great\": Grammatical error in product description. Should be \"that looks great\".3. Currency & Price InconsistenciesMixed Currency: The \"Cotton\" product is priced in GBP (\u00a3), while all others use USD ($).4. Image Quality & BrandingBroken Logo: The ACME Print logo in the header is a broken image link.Underexposed Image: The \"Linen\" product image is significantly darker and less clear than others.5. Layout & Functional IssuesDead Navigation: All navigation menu items, product links, and search buttons are placeholder '#' URLs.Alignment Issues: Horizontal spacing for star ratings and review counts is inconsistent in the product grid. Footer sections lack a consistent vertical baseline.Full report and screenshots available in the audit artifacts.",
+            "created": "2026-03-18T12:52:31.154-0400",
+            "resolutiondate": null
+          },
+          {
+            "key": "SMP-908",
+            "summary": "Quality Audit: https://vistaprint-clone-496544730367.us-central1.run.app",
+            "status": "To Do",
+            "priority": "High",
+            "issuetype": "Task",
+            "assignee": null,
+            "labels": [],
+            "description": "Audit Findings: https://vistaprint-clone-496544730367.us-central1.run.appSummaryThe quality audit identified several critical issues affecting content accuracy, functional integrity, and visual consistency. The site currently has significant misspellings, currency inconsistencies, and non-functional navigation.1. Typographical & Grammar Errors\"Embossed Glos\": Located in the product grid on the homepage. Should be \"Embossed Gloss\".\"Crraft Paper\": Found in the product grid. Should be \"Craft Paper\".Grammar Issue: \"Premium Matte\" description says \"...matte paper who looks great.\" Should be \"that\" or \"which\".2. Data Consistency (Pricing & Currency)Mixed Currencies: \"Cotton\" product is priced in \u00a328.99, while other products are in USD ($).Pricing Calculation Error: \"Embossed Glos\" lists \"$0.21 each / 100 units\" for total $20.29 ($20.29 / 100 = $0.2029).3. Layout & Functional IssuesPlaceholder Links: Most navigation links in the header and footer use the # placeholder.Non-functional Features: Search bar and checkout flows are mostly non-functional.Header Redundancy: Breadcrumb and H1 title are identical and adjacent.",
+            "created": "2026-03-13T08:27:36.577-0400",
+            "resolutiondate": null
+          },
+          {
+            "key": "SMP-905",
+            "summary": "Website Quality Audit: https://vistaprint-clone-496544730367.us-central1.run.app",
+            "status": "To Do",
+            "priority": "High",
+            "issuetype": "Task",
+            "assignee": null,
+            "labels": [],
+            "description": "Website Quality Audit: Issues List1. Misspellings[HOMEPAGE] \"Embossed Glos\" (should be \"Gloss\") in product title.[HOMEPAGE] \"Crraft Paper\" (should be \"Craft\") in product name.2. Grammar/Copy Errors[HOMEPAGE] Grammatical error in: \"A thicker version of our shine-free matte paper who looks great.\" (Should use \"that\" or \"which\"). Found in product description on major cards.3. Currency/Price Inconsistencies[HOMEPAGE] \"Cotton\" business cards use GBP (\u00a328.99) while others use USD ($).[HOMEPAGE] Inconsistent spacing: \"From $ 18.99\" vs \"From $33.99\".4. Alignment Issues[HOMEPAGE] Floating mouse/scroll icon below product grid.[FOOTER] TrustScore star graphic is floating on the far right, disconnected from text.[PRODUCT CARDS] Floating \"0\" or badge character above \"40% off\" tags.[PRODUCT GRID] Vertical baseline inconsistency: \"Linen\" product card is shifted 1-2px higher than adjacent cards.5. Functional Issues[NAVIGATION] All main menu links (Business Cards, Postcards, etc.) are placeholders (#).[ACCOUNT/CART] \"My Account\" and \"Cart\" links are placeholders (#).[FOOTER] All links (About Us, Careers, etc.) are placeholders (#).6. Image Quality & Assets[ASSETS] Duplicate images used for differen",
+            "created": "2026-03-12T07:56:58.330-0400",
+            "resolutiondate": null
+          }
+        ],
+        "Subtask": [
+          {
+            "key": "SMP-441",
+            "summary": "CFD Simulation of airflow",
+            "status": "To Do",
+            "priority": "Medium",
+            "issuetype": "Subtask",
+            "assignee": null,
+            "labels": [],
+            "description": "Run flow simulation to ensure pressure drop does not exceed water pump capacity.",
+            "created": "2026-01-06T22:32:00.882-0500",
+            "resolutiondate": null
+          },
+          {
+            "key": "SMP-440",
+            "summary": "CAD Modeling of fin density",
+            "status": "To Do",
+            "priority": "Medium",
+            "issuetype": "Subtask",
+            "assignee": null,
+            "labels": [],
+            "description": "Create 3D model in SolidWorks with variable fin density optimization.",
+            "created": "2026-01-06T22:31:59.917-0500",
+            "resolutiondate": null
+          },
+          {
+            "key": "SMP-208",
+            "summary": "Debug watchdog file observer",
+            "status": "To Do",
+            "priority": "Medium",
+            "issuetype": "Subtask",
+            "assignee": null,
+            "labels": [],
+            "description": "",
+            "created": "2025-11-21T11:47:10.199-0500",
+            "resolutiondate": null
+          },
+          {
+            "key": "SMP-207",
+            "summary": "Verify PyInstaller entry point",
+            "status": "To Do",
+            "priority": "Medium",
+            "issuetype": "Subtask",
+            "assignee": null,
+            "labels": [],
+            "description": "",
+            "created": "2025-11-21T11:47:08.147-0500",
+            "resolutiondate": null
+          },
+          {
+            "key": "SMP-206",
+            "summary": "Investigate Cocoa window delegate",
+            "status": "To Do",
+            "priority": "Medium",
+            "issuetype": "Subtask",
+            "assignee": null,
+            "labels": [],
+            "description": "",
+            "created": "2025-11-21T11:47:05.888-0500",
+            "resolutiondate": null
+          },
+          {
+            "key": "SMP-205",
+            "summary": "Bump Gradle version in template",
+            "status": "To Do",
+            "priority": "Medium",
+            "issuetype": "Subtask",
+            "assignee": null,
+            "labels": [],
+            "description": "",
+            "created": "2025-11-21T11:47:03.820-0500",
+            "resolutiondate": null
+          },
+          {
+            "key": "SMP-204",
+            "summary": "Debug Windows path handling",
+            "status": "To Do",
+            "priority": "Medium",
+            "issuetype": "Subtask",
+            "assignee": null,
+            "labels": [],
+            "description": "",
+            "created": "2025-11-21T11:47:01.689-0500",
+            "resolutiondate": null
+          },
+          {
+            "key": "SMP-203",
+            "summary": "Fix event data payload",
+            "status": "To Do",
+            "priority": "Medium",
+            "issuetype": "Subtask",
+            "assignee": null,
+            "labels": [],
+            "description": "",
+            "created": "2025-11-21T11:46:59.438-0500",
+            "resolutiondate": null
+          },
+          {
+            "key": "SMP-202",
+            "summary": "Check AndroidManifest.xml template",
+            "status": "To Do",
+            "priority": "Medium",
+            "issuetype": "Subtask",
+            "assignee": null,
+            "labels": [],
+            "description": "",
+            "created": "2025-11-21T11:46:57.253-0500",
+            "resolutiondate": null
+          },
+          {
+            "key": "SMP-201",
+            "summary": "Write async reproduction script",
+            "status": "To Do",
+            "priority": "Medium",
+            "issuetype": "Subtask",
+            "assignee": null,
+            "labels": [],
+            "description": "",
+            "created": "2025-11-21T11:46:55.338-0500",
+            "resolutiondate": null
+          }
+        ]
+      }
+    }
   ]
 }
