@@ -1,33 +1,18 @@
-# Antigravity Programmatic Orchestration Workflow
+---
+description: Replicate the Shutter Vibe Engine premium frontend and serverless cloud ingestion pipeline on GCP
+---
+# Replicating the Multimodal Vibe Search Application
 
-This document defines the structured, step-by-step sequential and parallel deployment pipeline for the **Shutter Vibe Engine** using the Antigravity agentic AI. 
+This workflow outlines the automated, sequential, and parallel steps to clone the Shutter Vibe Engine, provision cloud resources, build containers, and deploy the entire serverless ingestion pipeline on Google Cloud.
 
-When launching a pair-programming session tomorrow, the customer can instruct the Antigravity agent:
-> *"Load and execute the programmatic deployment workflow defined in `./antigravity/WORKFLOW.md`."*
+To start this deployment, follow the phases below.
 
 ---
 
-## 📌 Workflow Orchestration Architecture
+## 1. Workspace Bootstrapping (Self-Copy)
+Populate the empty target workspace with the pre-packaged application files to structure the repository correctly.
 
-```mermaid
-graph TD
-    Start["1. Initialize Session & Prompt Variables"] --> UI["2. Local UI Clone & Adapt (Subagent ui-copier)"]
-    Start --> GCP_Prep["2. Enable GCP APIs & Set IAM Roles"]
-    UI --> UI_Verify["3. Local UI Validation (verify_replication.py)"]
-    GCP_Prep --> GCS_Schema["3. Provision GCS Bucket & folder Schema"]
-    UI_Verify --> Deploy_App["4. Build & Deploy Frontend App (Cloud Run)"]
-    GCS_Schema --> Deploy_Ingest["4. Build & Deploy Ingest Worker (Cloud Run)"]
-    Deploy_Ingest --> Trigger["4. Bind Eventarc trigger to GCS ingest/"]
-    Deploy_App --> End["5. Live Automated Diagnostics & Final Handover"]
-    Trigger --> End
-```
-
----
-
-## 🚀 Execution Phases
-
-### Phase 1: Workspace Bootstrapping (Self-Copy)
-Before gathering environment variables or executing cloud commands, the Antigravity agent **MUST** populate the empty target workspace with the application reference files. Execute this step immediately to structure the repository:
+// turbo
 ```bash
 mkdir -p multimodal-search/app/templates multimodal-search/app/static multimodal-search/pipeline demos multimodal-search/backends
 cp -r antigravity/src/app/* multimodal-search/app/
@@ -37,139 +22,229 @@ cp -r antigravity/src/pipeline/* multimodal-search/pipeline/
 cp -r antigravity/src/demos/* demos/
 cp -r antigravity/src/backends/* multimodal-search/backends/
 ```
-Confirm that all source folders are populated and match the standard directory layout.
 
 ---
 
-### Phase 2: Interactive Environment Prompting (Sequential)
-The Antigravity agent **MUST** explicitly prompt the user for the following workspace variables in the chat and wait for confirmation before executing any commands:
+## 2. Interactive Parameter Configuration
+The agent will prompt you for the following environment parameters and write them to a local `.env` file in the root directory:
 
-*   **GCP Project ID**: *"What is your target Google Cloud Project ID?"* (Agent should query the active `gcloud` project as a recommendation).
-*   **GCP Deployment Region**: *"What region do you want to deploy services to?"* (Default: `us-central1`).
-*   **GCS Bucket Name**: *"What is the name of your Cloud Storage bucket?"* (Default recommendation: `{PROJECT}-vibe-engine-data`).
-*   **Service Account Name**: *"What name should we assign to the deployed runner Service Account?"* (Default: `envato-vibe-runner`).
-*   **Search Backend**: *"What search backend database should be configured?"* (Options: `vector-search` or `bigquery`, Default: `vector-search`).
+*   **GOOGLE_CLOUD_PROJECT**: Your target Google Cloud Project ID.
+*   **GOOGLE_CLOUD_LOCATION**: The target deployment region (e.g., `us-central1`).
+*   **ENVATO_GCS_BUCKET**: The Cloud Storage bucket name (e.g., `your-project-vibe-engine-data`).
+*   **ENVATO_SA_NAME**: The name of the Service Account (e.g., `envato-vibe-runner`).
+*   **SEARCH_BACKEND**: The database backend (`vector-search` or `bigquery`).
 
-Once collected, write these values to a local `.env` file in the root:
-```ini
-GOOGLE_CLOUD_PROJECT=your-project-id
-GOOGLE_CLOUD_LOCATION=us-central1
-ENVATO_GCS_BUCKET=your-bucket-name
-SEARCH_BACKEND=vector-search
-ENVATO_SA_NAME=envato-vibe-runner
-```
+If running manually, execute this command block to create a default `.env` file:
 
----
-
-### Phase 3: Local UI Replication & API Enablement (Parallel)
-
-To minimize wait times, the agent must run the following tasks in parallel or overlapping asynchronous execution:
-
-#### Branch A: UI Replication (Local)
-1. Launch the `ui-copier` subagent (using `/antigravity/subagents/ui_copier.md`).
-2. Clone templates (`index_v2.html`), styles (`styles_v2.css`), and the 6 JavaScript panels into the target folders.
-3. Perform dynamic variable sweeps (replacing demo bucket strings with the user's `.env` bucket name, setting dynamic self-healing WebSockets).
-4. Run the validation script:
-   ```bash
-   python antigravity/verify_replication.py
-   ```
-
-#### Branch B: GCP Environment Enablement (Cloud)
-1. Verify active `gcloud` credentials.
-2. Set active project: `gcloud config set project <PROJECT_ID>`
-3. Enable the required GCP APIs in parallel:
-   - `run.googleapis.com` (Cloud Run)
-   - `eventarc.googleapis.com` (Eventarc trigger router)
-   - `firestore.googleapis.com` (Cloud Firestore)
-   - `aiplatform.googleapis.com` (Vertex AI Vector Search & Embeddings)
-   - `cloudbuild.googleapis.com` (Cloud Build container building)
-
----
-
-### Phase 4: GCP Resources Provisioning & Security (Sequential)
-
-1. **Service Account Setup**:
-   * Create service account `<SA_NAME>@<PROJECT>.iam.gserviceaccount.com`.
-   * Bind the required Roles:
-     - `roles/aiplatform.user` (Vertex AI API access)
-     - `roles/storage.objectAdmin` (GCS reads & writes)
-     - `roles/datastore.user` (Firestore query/insert rights)
-     - `roles/run.invoker` (Eventarc invoke invocation permissions)
-     - `roles/pubsub.publisher` (Publish ingestion tasks)
-     - `roles/eventarc.eventReceiver` (Receive finalized object triggers)
-2. **GCS Agent Authorization**:
-   * Bind `roles/pubsub.publisher` to the Google Cloud Storage system service account to allow Eventarc finalized-object notifications to fire.
-3. **Bucket Schemas**:
-   * Create the GCS bucket if not exists: `gs://<BUCKET_NAME>`
-   * Initialize folders: Create empty placeholder files to write folders `ingest/`, `originals/`, `thumbnails/`, and `segments/` inside the bucket.
-
----
-
-### Phase 5: Container Build & Service Deploy (Parallel)
-
-Compile and build both Docker images simultaneously via Google Cloud Build, then deploy them to Cloud Run.
-
-#### Deploy Service A: Main Frontend Web App
-1. Load `antigravity/deploy/Dockerfile.app` and `antigravity/deploy/.gcloudignore.app`.
-2. Build the image via Cloud Build:
-   ```bash
-   gcloud builds submit . --project="<PROJECT>" --config="<APP_CLOUD_BUILD_YAML>"
-   ```
-3. Deploy to Cloud Run:
-   ```bash
-   gcloud run deploy envato-vibe-app \
-     --image="gcr.io/<PROJECT>/envato-vibe-app:latest" \
-     --region="<REGION>" \
-     --project="<PROJECT>" \
-     --service-account="<SA_NAME>@<PROJECT>.iam.gserviceaccount.com" \
-     --memory="2Gi" --cpu="2" --timeout="600" \
-     --allow-unauthenticated \
-     --set-env-vars="GOOGLE_GENAI_USE_VERTEXAI=True,GOOGLE_CLOUD_PROJECT=<PROJECT>,GOOGLE_CLOUD_LOCATION=<REGION>,ENVATO_GCS_BUCKET=<BUCKET>,SEARCH_BACKEND=<BACKEND>"
-   ```
-
-#### Deploy Service B: Auto-Ingestion Worker & Event Trigger
-1. Load `antigravity/deploy/Dockerfile.ingest` and `antigravity/deploy/.gcloudignore.ingest`.
-2. Build the image via Cloud Build:
-   ```bash
-   gcloud builds submit . --project="<PROJECT>" --config="<INGEST_CLOUD_BUILD_YAML>"
-   ```
-3. Deploy to Cloud Run:
-   ```bash
-   gcloud run deploy envato-vibe-ingest \
-     --image="gcr.io/<PROJECT>/envato-vibe-ingest:latest" \
-     --region="<REGION>" \
-     --project="<PROJECT>" \
-     --service-account="<SA_NAME>@<PROJECT>.iam.gserviceaccount.com" \
-     --memory="2Gi" --cpu="2" --timeout="600" \
-     --no-allow-unauthenticated \
-     --set-env-vars="GOOGLE_CLOUD_PROJECT=<PROJECT>,GOOGLE_CLOUD_LOCATION=<REGION>,ENVATO_GCS_BUCKET=<BUCKET>,GOOGLE_GENAI_USE_VERTEXAI=True"
-4. Wire Eventarc GCS Trigger:
-   ```bash
-   gcloud eventarc triggers create envato-vibe-ingest-trigger \
-     --location="<REGION>" --project="<PROJECT>" \
-     --destination-run-service="envato-vibe-ingest" \
-     --destination-run-region="<REGION>" \
-     --event-filters="type=google.cloud.storage.object.v1.finalized" \
-     --event-filters="bucket=<BUCKET>" \
-     --service-account="<SA_NAME>@<PROJECT>.iam.gserviceaccount.com"
-   ```
-
----
-
-### Phase 6: Automated Verification & Handover (Sequential)
-
-1. Fetch and print the deployed URL:
-   ```bash
-   gcloud run services describe envato-vibe-app --region="<REGION>" --project="<PROJECT>" --format="value(status.url)"
-   ```
-2. Guide the user through a GCS live ingestion upload test (e.g., dropping a sample asset into the `ingest/` folder) and print instructions on how to view ingestion logs.
-3. Deliver the final success handshake.
-
----
-
-## 🛠️ One-Click Executer (Python Runner)
-We have encapsulated this entire declarative guide into a physical Python automation script for the developer's convenience. Instead of executing each gcloud command manually, you can tell the Antigravity agent or run yourself:
+// turbo
 ```bash
-python antigravity/run_workflow.py
+cat <<EOF > .env
+GOOGLE_CLOUD_PROJECT=\$(gcloud config get-value project 2>/dev/null || echo "your-project-id")
+GOOGLE_CLOUD_LOCATION=us-central1
+ENVATO_GCS_BUCKET=\$(gcloud config get-value project 2>/dev/null || echo "your-project-id")-vibe-engine-data
+ENVATO_SA_NAME=envato-vibe-runner
+SEARCH_BACKEND=vector-search
+EOF
+echo ".env file generated successfully. Please verify its values."
 ```
-This script will collect variables, activate the API services, provision GCS, build and deploy the containers, and report progress in real-time.
+
+---
+
+## 3. Enable Google Cloud APIs
+Enable all required APIs on Google Cloud in a single, parallelized operations call.
+
+// turbo
+```bash
+set -a; [ -f .env ] && . .env; set +a
+gcloud config set project "\$GOOGLE_CLOUD_PROJECT"
+gcloud services enable \\
+  run.googleapis.com \
+  eventarc.googleapis.com \
+  firestore.googleapis.com \
+  aiplatform.googleapis.com \
+  cloudbuild.googleapis.com \
+  --quiet
+```
+
+---
+
+## 4. Provision Service Account & Bind IAM Roles
+Create the runner service account and bind the required permissions for AI Platform, Cloud Storage, Datastore, Eventarc, and Pub/Sub.
+
+// turbo
+```bash
+set -a; [ -f .env ] && . .env; set +a
+SA_EMAIL="\${ENVATO_SA_NAME}@\${GOOGLE_CLOUD_PROJECT}.iam.gserviceaccount.com"
+
+# Create service account if not exists
+if ! gcloud iam service-accounts describe "\$SA_EMAIL" --project="\$GOOGLE_CLOUD_PROJECT" >/dev/null 2>&1; then
+  gcloud iam service-accounts create "\$ENVATO_SA_NAME" \
+    --display-name="Shutter Vibe Runner" \
+    --project="\$GOOGLE_CLOUD_PROJECT" \
+    --quiet
+fi
+
+# Bind Roles
+ROLES=(
+  "roles/aiplatform.user"
+  "roles/storage.objectAdmin"
+  "roles/datastore.user"
+  "roles/run.invoker"
+  "roles/pubsub.publisher"
+  "roles/eventarc.eventReceiver"
+)
+
+for role in "\${ROLES[@]}"; do
+  gcloud projects add-iam-policy-binding "\$GOOGLE_CLOUD_PROJECT" \
+    --member="serviceAccount:\${SA_EMAIL}" \
+    --role="\$role" \
+    --quiet >/dev/null
+done
+
+# Authorize GCS system service agent for Eventarc triggers
+PROJECT_NUM=\$(gcloud projects describe "\$GOOGLE_CLOUD_PROJECT" --format="value(projectNumber)")
+GCS_AGENT="service-\${PROJECT_NUM}@gs-project-accounts.iam.gserviceaccount.com"
+gcloud projects add-iam-policy-binding "\$GOOGLE_CLOUD_PROJECT" \
+  --member="serviceAccount:\${GCS_AGENT}" \
+  --role="roles/pubsub.publisher" \
+  --quiet >/dev/null
+```
+
+---
+
+## 5. Create Cloud Storage Schema
+Provision the GCS Bucket (if it doesn't exist) and initialize the folder structure schema (`ingest/`, `originals/`, `thumbnails/`, `segments/`).
+
+// turbo
+```bash
+set -a; [ -f .env ] && . .env; set +a
+
+# Create Bucket if not exists
+if ! gcloud storage buckets describe "gs://\${ENVATO_GCS_BUCKET}" --project="\$GOOGLE_CLOUD_PROJECT" >/dev/null 2>&1; then
+  gcloud storage buckets create "gs://\${ENVATO_GCS_BUCKET}" \
+    --location="\$GOOGLE_CLOUD_LOCATION" \
+    --project="\$GOOGLE_CLOUD_PROJECT" \
+    --quiet
+fi
+
+# Generate folder structure schema
+echo -n "" > /tmp/vibe_placeholder
+gcloud storage cp /tmp/vibe_placeholder "gs://\${ENVATO_GCS_BUCKET}/ingest/.placeholder" --quiet
+gcloud storage cp /tmp/vibe_placeholder "gs://\${ENVATO_GCS_BUCKET}/originals/.placeholder" --quiet
+gcloud storage cp /tmp/vibe_placeholder "gs://\${ENVATO_GCS_BUCKET}/thumbnails/.placeholder" --quiet
+gcloud storage cp /tmp/vibe_placeholder "gs://\${ENVATO_GCS_BUCKET}/segments/.placeholder" --quiet
+rm /tmp/vibe_placeholder
+```
+
+---
+
+## 6. Compile & Build App Server Container
+Build and push the main FastAPI web application image to GCR via Cloud Build using the static `cloudbuild.app.yaml` config.
+
+// turbo
+```bash
+set -a; [ -f .env ] && . .env; set +a
+cp antigravity/deploy/.gcloudignore.app .gcloudignore
+gcloud builds submit . --project="\$GOOGLE_CLOUD_PROJECT" --config="antigravity/deploy/cloudbuild.app.yaml"
+rm -f .gcloudignore
+```
+
+---
+
+## 7. Deploy App Server to Cloud Run
+Deploy the main FastAPI frontend web application service to Cloud Run.
+
+// turbo
+```bash
+set -a; [ -f .env ] && . .env; set +a
+SA_EMAIL="\${ENVATO_SA_NAME}@\${GOOGLE_CLOUD_PROJECT}.iam.gserviceaccount.com"
+
+gcloud run deploy envato-vibe-app \
+  --image="gcr.io/\${GOOGLE_CLOUD_PROJECT}/envato-vibe-app:latest" \
+  --region="\$GOOGLE_CLOUD_LOCATION" \
+  --project="\$GOOGLE_CLOUD_PROJECT" \
+  --service-account="\$SA_EMAIL" \
+  --memory="2Gi" --cpu="2" --timeout="600" \
+  --allow-unauthenticated \
+  --set-env-vars="GOOGLE_GENAI_USE_VERTEXAI=True,GOOGLE_CLOUD_PROJECT=\${GOOGLE_CLOUD_PROJECT},GOOGLE_CLOUD_LOCATION=\${GOOGLE_CLOUD_LOCATION},ENVATO_GCS_BUCKET=\${ENVATO_GCS_BUCKET},SEARCH_BACKEND=\${SEARCH_BACKEND}"
+```
+
+---
+
+## 8. Compile & Build Ingest Worker Container
+Build and push the event-driven ingest worker image to GCR via Cloud Build using the static `cloudbuild.ingest.yaml` config.
+
+// turbo
+```bash
+set -a; [ -f .env ] && . .env; set +a
+cp antigravity/deploy/.gcloudignore.ingest .gcloudignore
+gcloud builds submit . --project="\$GOOGLE_CLOUD_PROJECT" --config="antigravity/deploy/cloudbuild.ingest.yaml"
+rm -f .gcloudignore
+```
+
+---
+
+## 9. Deploy Ingest Worker to Cloud Run & Setup Trigger
+Deploy the ingest worker service to Cloud Run and configure Eventarc to trigger it automatically when new files are finalized in the GCS bucket.
+
+// turbo
+```bash
+set -a; [ -f .env ] && . .env; set +a
+SA_EMAIL="\${ENVATO_SA_NAME}@\${GOOGLE_CLOUD_PROJECT}.iam.gserviceaccount.com"
+
+# Deploy service
+gcloud run deploy envato-vibe-ingest \
+  --image="gcr.io/\${GOOGLE_CLOUD_PROJECT}/envato-vibe-ingest:latest" \
+  --region="\$GOOGLE_CLOUD_LOCATION" \
+  --project="\$GOOGLE_CLOUD_PROJECT" \
+  --service-account="\$SA_EMAIL" \
+  --memory="2Gi" --cpu="2" --timeout="600" \
+  --no-allow-unauthenticated \
+  --set-env-vars="GOOGLE_CLOUD_PROJECT=\${GOOGLE_CLOUD_PROJECT},GOOGLE_CLOUD_LOCATION=\${GOOGLE_CLOUD_LOCATION},ENVATO_GCS_BUCKET=\${ENVATO_GCS_BUCKET},GOOGLE_GENAI_USE_VERTEXAI=True"
+
+# Configure Eventarc GCS Trigger
+TRIGGER_NAME="envato-vibe-ingest-trigger"
+if gcloud eventarc triggers describe "\$TRIGGER_NAME" --location="\$GOOGLE_CLOUD_LOCATION" --project="\$GOOGLE_CLOUD_PROJECT" >/dev/null 2>&1; then
+  gcloud eventarc triggers update "\$TRIGGER_NAME" \
+    --location="\$GOOGLE_CLOUD_LOCATION" --project="\$GOOGLE_CLOUD_PROJECT" \
+    --destination-run-service="envato-vibe-ingest" \
+    --destination-run-region="\$GOOGLE_CLOUD_LOCATION" \
+    --service-account="\$SA_EMAIL"
+else
+  gcloud eventarc triggers create "\$TRIGGER_NAME" \
+    --location="\$GOOGLE_CLOUD_LOCATION" --project="\$GOOGLE_CLOUD_PROJECT" \
+    --destination-run-service="envato-vibe-ingest" \
+    --destination-run-region="\$GOOGLE_CLOUD_LOCATION" \
+    --event-filters="type=google.cloud.storage.object.v1.finalized" \
+    --event-filters="bucket=\${ENVATO_GCS_BUCKET}" \
+    --service-account="\$SA_EMAIL"
+fi
+```
+
+---
+
+## 10. UI Replication & Integrity Verification
+Execute local verification checks to validate files are structured perfectly.
+
+// turbo
+```bash
+python antigravity/verify_replication.py
+```
+
+---
+
+## 11. Print App URL & Log Monitoring
+Query and print the deployed Web Service URL and show logs.
+
+// turbo
+```bash
+set -a; [ -f .env ] && . .env; set +a
+URL=\$(gcloud run services describe envato-vibe-app --region="\$GOOGLE_CLOUD_LOCATION" --project="\$GOOGLE_CLOUD_PROJECT" --format="value(status.url)")
+echo "=========================================================="
+echo " [SUCCESS] Replication and Deployment Complete!"
+echo "----------------------------------------------------------"
+echo "  -> Web Frontend URL:  \$URL"
+echo "  -> Cloud Storage:     gs://\${ENVATO_GCS_BUCKET}/"
+echo "  -> Direct Ingest URL: gs://\${ENVATO_GCS_BUCKET}/ingest/"
+echo "=========================================================="
+```
