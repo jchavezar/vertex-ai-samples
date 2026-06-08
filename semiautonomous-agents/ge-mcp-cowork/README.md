@@ -62,6 +62,25 @@ graph TD
 
 ## 🛠️ Setup, Run, and Teardown
 
+### 📦 Replicating this Portal from Scratch (Recipe)
+
+This project has been packaged as a self-contained, reproducible recipe under `agy-recipes/ge-mcp-cowork`. You can recreate a fresh clone of this entire application in your workspace using one of two methods:
+
+#### A. Conversationally via Antigravity Agent (Recommended)
+Simply trigger the automated workflow in your chat:
+> *"Run the deploy-ge-mcp-cowork.md workflow to recreate the portal"*
+
+Antigravity will read the workflow, ask you for configuration variables in the chat, and automatically copy the files, setup configurations, and boot dependencies inside your target folder.
+
+#### B. Manually via Terminal
+Execute the setup script from the root of the repository:
+```bash
+uv run agy-recipes/ge-mcp-cowork/scripts/setup.py
+```
+*(The script will run interactively and guide you through target folder selection, GCP Project variables, and default Atlassian URL settings).*
+
+---
+
 ### 1. Configure Environment Variables
 Create a `.env` file in the root of the project:
 ```env
